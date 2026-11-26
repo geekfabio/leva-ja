@@ -143,25 +143,27 @@ type ScalePressableProps = Omit<PressableProps, "style"> & {
  */
 export function ScalePressable({ style, scaleTo = 0.97, onPressIn, onPressOut, ...props }: ScalePressableProps) {
   const press = usePressScale(scaleTo);
+  const [pressed, setPressed] = useState(false);
   const resolve = (state: PressState) => StyleSheet.flatten(typeof style === "function" ? style(state) : style) ?? {};
   const base = resolve({ pressed: false });
   const outer: ViewStyle = {};
   for (const key of LAYOUT_KEYS) if (base[key] !== undefined) (outer as Record<string, unknown>)[key] = base[key];
   const stretch = outer.flex !== undefined || outer.flexGrow !== undefined || outer.maxHeight !== undefined;
-  const inner = (state: PressState) => {
-    const s: Record<string, unknown> = { ...resolve(state) };
-    for (const key of LAYOUT_KEYS) delete s[key];
-    return [s as ViewStyle, stretch ? { flex: 1 } : null];
-  };
+  const current = resolve({ pressed });
+  const s: Record<string, unknown> = { ...current };
+  for (const key of LAYOUT_KEYS) delete s[key];
+  const inner: ViewStyle[] = [s as ViewStyle, stretch ? { flex: 1 } : {}];
   return (
     <Animated.View style={[outer, press.style]}>
       <Pressable
         {...props}
         onPressIn={(e) => {
+          setPressed(true);
           press.onPressIn();
           onPressIn?.(e);
         }}
         onPressOut={(e) => {
+          setPressed(false);
           press.onPressOut();
           onPressOut?.(e);
         }}

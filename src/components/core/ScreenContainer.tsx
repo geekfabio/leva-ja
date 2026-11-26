@@ -1,5 +1,6 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -28,6 +29,24 @@ type Props = {
   onRefresh?: () => void;
 };
 
+/**
+ * Altura do teclado no Android. Com edgeToEdgeEnabled o `adjustResize` deixa de
+ * redimensionar a janela, por isso o espaço é reservado aqui por padding.
+ */
+function useAndroidKeyboardInset() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const show = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
 /** Contentor base de todos os ecrãs: área segura, teclado, scroll e acção inferior. */
 export function ScreenContainer({
   children,
@@ -42,6 +61,7 @@ export function ScreenContainer({
   refreshing,
   onRefresh,
 }: Props) {
+  const keyboardInset = useAndroidKeyboardInset();
   const content = [
     { paddingHorizontal: padded ? 20 : 0, paddingBottom: footer ? 16 : 32, gap },
     contentStyle,
@@ -49,7 +69,7 @@ export function ScreenContainer({
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: background }}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, paddingBottom: keyboardInset }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {header}

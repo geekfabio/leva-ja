@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { AppHeader, AppText, InfoNote, ScreenContainer, SelectionCard, ToggleRow } from "@/components/kit";
+import { Trash2 } from "lucide-react-native";
+import { AppHeader, AppText, ConfirmDialog, DangerButton, InfoNote, ScreenContainer, SelectionCard, ToggleRow } from "@/components/kit";
 import { useAccountStore, type Preferences } from "@/stores/useAccountStore";
+import { useSessionStore } from "@/stores/useSessionStore";
 import { toast } from "@/lib/toast";
-import { go } from "@/features/navigation";
+import { go, swap } from "@/features/navigation";
 import { colors } from "@/theme/colors";
 import { deviceFeatures } from "@/data";
 
@@ -19,6 +22,8 @@ export default function SettingsSection() {
   const { section = "notifications" } = useLocalSearchParams<{ section: string }>();
   const prefs = useAccountStore((s) => s.preferences);
   const set = useAccountStore((s) => s.setPreferences);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const toggle = <K extends "notifications" | "accessibility" | "privacy">(group: K, key: keyof Preferences[K]) => (value: boolean) =>
     set((p) => ({ ...p, [group]: { ...p[group], [key]: value } }));
 
@@ -37,7 +42,33 @@ export default function SettingsSection() {
           <ToggleRow title="Partilhar estado da viagem" description="Permite partilhar o link de acompanhamento." value={prefs.privacy.shareTripStatus} onChange={toggle("privacy", "shareTripStatus")} />
           <ToggleRow title="Dados de utilização" description="Ajuda-nos a melhorar a app com estatísticas anónimas." value={prefs.privacy.analytics} onChange={toggle("privacy", "analytics")} />
           <SelectionCard title="Alterar palavra-passe" description="Define uma nova palavra-passe para a tua conta." selected={false} indicator="none" onPress={() => go("/settings/password")} />
-          <SelectionCard title="Apagar conta" description="Disponível quando houver backend." selected={false} indicator="none" onPress={() => toast.info("Funcionalidade indisponível nesta fase")} />
+          <View style={{ marginTop: 12, gap: 8 }}>
+            <AppText variant="caption" color={colors.muted}>
+              Ao eliminar a conta, apagamos o teu perfil, moradas e histórico. Esta ação é permanente.
+            </AppText>
+            <DangerButton tone="outline" label="Eliminar conta" icon={<Trash2 size={20} color={colors.danger} />} onPress={() => setConfirmDelete(true)} disabled={deleting} />
+          </View>
+          <ConfirmDialog
+            visible={confirmDelete}
+            title="Eliminar conta?"
+            message="Esta ação é permanente e não é possível recuperar a conta depois."
+            confirmLabel="Eliminar permanentemente"
+            destructive
+            loading={deleting}
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={async () => {
+              setDeleting(true);
+              try {
+                await useSessionStore.getState().deleteAccount();
+                setConfirmDelete(false);
+                swap("/profile-select");
+              } catch (e) {
+                toast.error({ title: "Não foi possível eliminar a conta", message: e instanceof Error ? e.message : "Tenta de novo." });
+              } finally {
+                setDeleting(false);
+              }
+            }}
+          />
         </>
       ) : null}
       {section === "accessibility" ? (

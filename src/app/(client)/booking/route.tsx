@@ -16,6 +16,7 @@ import { colors, radius } from "@/theme/colors";
 
 type Target = "origin" | "destination" | "stop";
 
+
 function PlaceField({ label, place, onPress, onClear, kind, error }: { label: string; place: Place | null; onPress: () => void; onClear: () => void; kind: "origin" | "destination" | "stop"; error?: string }) {
   return (
     <View style={{ gap: 4 }}>
@@ -24,30 +25,35 @@ function PlaceField({ label, place, onPress, onClear, kind, error }: { label: st
         accessibilityLabel={`${label}: ${place?.label ?? "por escolher"}`}
         accessibilityHint="Abre a pesquisa de moradas"
         onPress={onPress}
-        style={({ pressed }) => ({
+        android_ripple={{ color: colors.primarySoft }}
+        style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 14,
+          gap: 12,
           minHeight: 68,
-          paddingHorizontal: 16,
+          paddingLeft: 16,
+          paddingRight: place ? 8 : 16,
+          paddingVertical: 10,
           borderRadius: radius.md,
           borderWidth: error ? 1.5 : 1,
           borderColor: error ? colors.danger : colors.border,
-          backgroundColor: pressed ? colors.primarySoft : colors.card,
-        })}
+          backgroundColor: colors.card,
+        }}
       >
-        {kind === "destination" ? <MapPin size={24} color={colors.white} fill={colors.accent} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: colors.accent }} />}
-        <View style={{ flex: 1 }}>
+        <View style={{ width: 24, alignItems: "center", justifyContent: "center" }}>
+          {kind === "destination" ? <MapPin size={24} color={colors.primary} fill={colors.primarySoft} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: colors.accent }} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <AppText variant="caption" color={colors.muted}>
             {label}
           </AppText>
-          <AppText variant="title" weight="semibold" color={place ? colors.ink : colors.subtle}>
+          <AppText variant="title" weight="semibold" color={place ? colors.ink : colors.subtle} numberOfLines={1}>
             {place?.label ?? "Escolher morada"}
           </AppText>
         </View>
         {place ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Limpar ${label}`} hitSlop={10} onPress={onClear}>
-            <X size={22} color={colors.text} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Limpar ${label}`} hitSlop={10} onPress={onClear} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+            <X size={20} color={colors.muted} />
           </Pressable>
         ) : null}
       </Pressable>
