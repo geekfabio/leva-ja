@@ -39,6 +39,8 @@ type SessionState = {
   updateProfile: (data: Partial<Pick<Client, "name" | "email" | "phone">>) => Promise<void>;
   changePassword: (current: string, next: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Elimina a conta no servidor (irreversível) e termina a sessão local. Falha se o servidor recusar. */
+  deleteAccount: () => Promise<void>;
   /** A API recusou o token: termina a sessão local, mantém o perfil para o novo login. */
   expire: () => Promise<void>;
 };
@@ -143,6 +145,13 @@ export const useSessionStore = create<SessionState>((set, get) => {
       set({ authenticated: false, role: null, token: null });
       await persist(sessionVault().clear());
       if (token) await repositories().auth.logout(token).catch(() => undefined);
+    },
+    deleteAccount: async () => {
+      const { token } = get();
+      // Só termina a sessão local depois de o servidor confirmar a eliminação.
+      if (token) await repositories().auth.deleteAccount(token);
+      set({ authenticated: false, role: null, token: null });
+      await persist(sessionVault().clear());
     },
     expire: async () => {
       setAuthTokens(null);

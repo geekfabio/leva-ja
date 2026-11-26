@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { CargoDetails, MovingDetails, Photo, Place, ServiceKind, TowDetails } from "@/types/domain";
 
 export type BookingDraft = {
@@ -58,13 +60,26 @@ type BookingState = {
   reset: () => void;
 };
 
-/** Rascunho do pedido do cliente, mantido entre os passos do formulário dinâmico. */
-export const useBookingStore = create<BookingState>((set) => ({
-  draft: emptyDraft("cargo"),
-  start: (kind, variant) => set({ draft: emptyDraft(kind, variant) }),
-  patch: (values) => set((s) => ({ draft: { ...s.draft, ...values } })),
-  patchTow: (values) => set((s) => ({ draft: { ...s.draft, tow: { ...s.draft.tow, ...values } } })),
-  patchCargo: (values) => set((s) => ({ draft: { ...s.draft, cargo: { ...s.draft.cargo, ...values } } })),
-  patchMoving: (values) => set((s) => ({ draft: { ...s.draft, moving: { ...s.draft.moving, ...values } } })),
-  reset: () => set((s) => ({ draft: emptyDraft(s.draft.kind) })),
-}));
+/**
+ * Rascunho do pedido do cliente, mantido entre os passos do formulário dinâmico.
+ * Persistido em disco: o Android pode fechar a app enquanto o utilizador usa a
+ * galeria (ou a câmara) e, sem isto, o pedido voltaria ao início.
+ */
+export const useBookingStore = create<BookingState>()(
+  persist(
+    (set) => ({
+      draft: emptyDraft("cargo"),
+      start: (kind, variant) => set({ draft: emptyDraft(kind, variant) }),
+      patch: (values) => set((s) => ({ draft: { ...s.draft, ...values } })),
+      patchTow: (values) => set((s) => ({ draft: { ...s.draft, tow: { ...s.draft.tow, ...values } } })),
+      patchCargo: (values) => set((s) => ({ draft: { ...s.draft, cargo: { ...s.draft.cargo, ...values } } })),
+      patchMoving: (values) => set((s) => ({ draft: { ...s.draft, moving: { ...s.draft.moving, ...values } } })),
+      reset: () => set((s) => ({ draft: emptyDraft(s.draft.kind) })),
+    }),
+    {
+      name: "angoleva-booking-draft",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ draft: state.draft }),
+    },
+  ),
+);

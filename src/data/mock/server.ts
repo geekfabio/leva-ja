@@ -217,6 +217,7 @@ export function createMockServer(database: MockDatabase = db, { simulation = tru
     return repos.auth.changePassword(current_password, new_password);
   });
   add("post", "/auth/logout", ({ token }) => repos.auth.logout(token));
+  add("delete", "/auth/account", ({ token }) => repos.auth.deleteAccount(token));
   add("patch", "/clients/:id", async (ctx) => {
     const { params, body } = ctx;
     ownClient(ctx, params.id!);

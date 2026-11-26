@@ -27,9 +27,14 @@ export function pointAlong(route: Coordinates[], progress: number): Coordinates 
   return route[index]!;
 }
 
+/** Centro de Luanda: usado quando não há pontos válidos (evita limites NaN no mapa). */
+const LUANDA_CENTER: Coordinates = { latitude: -8.81, longitude: 13.23 };
+
 export function boundsOf(points: Coordinates[], paddingRatio = 0.25) {
-  const lats = points.map((p) => p.latitude);
-  const lons = points.map((p) => p.longitude);
+  const valid = points.filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+  const safe = valid.length ? valid : [LUANDA_CENTER];
+  const lats = safe.map((p) => p.latitude);
+  const lons = safe.map((p) => p.longitude);
   let minLat = Math.min(...lats);
   let maxLat = Math.max(...lats);
   let minLon = Math.min(...lons);

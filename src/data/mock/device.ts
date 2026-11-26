@@ -32,6 +32,11 @@ export class SimulatedDeviceLocation implements DeviceLocation {
   async coords() {
     return this.granted ? { ...this.position } : null;
   }
+
+  /** Simulado: a rua vem da API (morada aproximada), sem geocodificação do telemóvel. */
+  async street() {
+    return null;
+  }
 }
 
 type PushGateway = { subscribe(token: string, handler: (message: PushMessage) => void): Unsubscribe };
