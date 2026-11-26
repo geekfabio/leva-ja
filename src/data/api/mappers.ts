@@ -68,7 +68,7 @@ const fromPrice = (p: PriceBreakdown): D<typeof Dto.PricingDto> => ({
 export const toCoordinates = (dto: Dto.LocationDto): Coordinates => ({ latitude: dto.lat, longitude: dto.lng });
 export const fromCoordinates = (c: Coordinates): Dto.LocationDto => ({ lat: c.latitude, lng: c.longitude });
 
-export const toPlace = (dto: Dto.PlaceDto): Place => ({ id: dto.id, label: dto.label, area: dto.district, city: dto.city, coords: { latitude: dto.lat, longitude: dto.lng } });
+export const toPlace = (dto: Dto.PlaceDto): Place => ({ id: dto.id, label: dto.label, area: dto.district ?? "", city: dto.city ?? "Luanda", coords: { latitude: dto.lat, longitude: dto.lng } });
 export const fromPlace = (p: Place): Dto.PlaceDto => ({ id: p.id, label: p.label, district: p.area, city: p.city, lat: p.coords.latitude, lng: p.coords.longitude });
 
 /** Na API a fotografia é um URL; na fase mock é a chave de uma imagem empacotada (o `imageSource` aceita as duas). */

@@ -86,6 +86,7 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
         map.toClient(await one(Dto.ClientDto, http.patch(`/clients/${clientId}`, { full_name: data.name, email: data.email, phone: data.phone }), "cliente")),
       changePassword: (current, next) => none(http.post("/auth/password", { current_password: current, new_password: next })),
       logout: (token) => none(http.post("/auth/logout", null, bearer(token))).finally(() => setAuthToken(null)),
+      deleteAccount: (token) => none(http.delete("/auth/account", bearer(token))).finally(() => setAuthToken(null)),
     },
 
     requests: {
@@ -150,7 +151,12 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
     locations: {
       currentLocation: async () => {
         const coords = await location?.coords();
-        if (coords) return map.toPlace(await one(Dto.PlaceDto, http.get("/locations/reverse", { params: map.fromCoordinates(coords) }), "localização"));
+        if (coords) {
+          const place = map.toPlace(await one(Dto.PlaceDto, http.get("/locations/reverse", { params: map.fromCoordinates(coords) }), "localização"));
+          // Com GPS, a rua do geocodificador do telemóvel é mais precisa do que o bairro da API.
+          const street = await location?.street(coords);
+          return street ? { ...place, label: street } : place;
+        }
         return map.toPlace(await one(Dto.PlaceDto, http.get("/locations/current"), "localização"));
       },
       reverseGeocode: async (coords) => map.toPlace(await one(Dto.PlaceDto, http.get("/locations/reverse", { params: map.fromCoordinates(coords) }), "morada")),

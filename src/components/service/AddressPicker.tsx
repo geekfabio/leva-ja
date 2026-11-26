@@ -1,7 +1,10 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { BriefcaseBusiness, House, LocateFixed, MapPin, Search } from "lucide-react-native";
+import { BottomSheetTextInput, type BottomSheetModal } from "@gorhom/bottom-sheet";
+import { BriefcaseBusiness, House, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react-native";
+import { go } from "@/features/navigation";
+import { usePickOnMap } from "@/features/location/pickOnMap";
+import { Pressable } from "react-native";
 import type { Place } from "@/types/domain";
 import { useCurrentLocation, usePlaceSearch } from "@/services/queries";
 import { colors } from "@/theme/colors";
@@ -19,6 +22,9 @@ export const AddressPicker = forwardRef<BottomSheetModal, { title: string; onPic
   ref,
 ) {
   const [query, setQuery] = useState("");
+  // Referência interna da folha: permite fechá-la antes de abrir o ecrã do mapa.
+  const sheet = useRef<BottomSheetModal>(null);
+  useImperativeHandle(ref, () => sheet.current as BottomSheetModal);
   const { data, isLoading, isError, refetch } = usePlaceSearch(query);
   const { data: current } = useCurrentLocation();
   const pick = (place: Place) => {
@@ -26,8 +32,40 @@ export const AddressPicker = forwardRef<BottomSheetModal, { title: string; onPic
     setQuery("");
   };
   return (
-    <SheetModal ref={ref} title={title} snapPoints={["85%"]}>
-      <TextField placeholder="Pesquisar bairro ou rua" accessibilityLabel="Pesquisar morada" icon={<Search size={20} color={colors.muted} />} value={query} onChangeText={setQuery} autoCorrect={false} />
+    <SheetModal ref={sheet} title={title} snapPoints={["85%"]}>
+      <TextField
+        inputComponent={BottomSheetTextInput}
+        placeholder="Pesquisar bairro ou rua"
+        accessibilityLabel="Pesquisar morada"
+        icon={<Search size={20} color={colors.muted} />}
+        suffix={
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" hitSlop={10} onPress={() => setQuery("")}>
+                <X size={20} color={colors.muted} />
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Escolher no mapa"
+              hitSlop={10}
+              onPress={() => {
+                usePickOnMap.getState().open(pick);
+                sheet.current?.dismiss();
+                go("/pick-location");
+              }}
+            >
+              <MapPinned size={20} color={colors.primary} />
+            </Pressable>
+          </View>
+        }
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="words"
+        returnKeyType="search"
+        clearButtonMode="never"
+      />
       {showCurrent && !query && current ? (
         <ListRow variant="plain" icon={<LocateFixed size={22} color={colors.primary} />} title="Usar a minha localização" subtitle={current.label} onPress={() => pick(current)} chevron={false} />
       ) : null}

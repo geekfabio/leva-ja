@@ -1,5 +1,5 @@
 import type { Photo } from "@/types/domain";
-import type { CaptureContext, MediaRepository } from "../repositories/MediaRepository";
+import type { CaptureContext, MediaRepository, PickedPhoto } from "../repositories/MediaRepository";
 import type { DeviceCamera, PickedImage } from "../device/DeviceCamera";
 import { call, http } from "../http/client";
 import * as Dto from "./dto";
@@ -21,22 +21,29 @@ async function filePart(image: PickedImage): Promise<Blob | { uri: string; name:
   return (await fetch(image.uri)).blob();
 }
 
-/** Fotografias reais: câmara ou galeria do dispositivo e envio para `POST /uploads`. */
+/** Fotografias reais: câmara ou galeria do dispositivo, confirmação e envio para `POST /uploads`. */
 export class ApiMediaRepository implements MediaRepository {
   constructor(private readonly camera: DeviceCamera) {}
 
-  async upload(image: PickedImage, context: CaptureContext): Promise<Photo> {
+  async pick(context: CaptureContext): Promise<PickedPhoto | null> {
+    const image = await this.camera.take(context);
+    if (!image) return null;
+    return { photo: { id: `local-${Date.now()}`, asset: image.uri, caption: captions[context] }, image };
+  }
+
+  async send(picked: PickedPhoto, context: CaptureContext): Promise<Photo> {
+    if (!picked.image) return picked.photo;
     const form = new FormData();
     form.append("context", context);
-    form.append("file", (await filePart(image)) as Blob, image.fileName);
+    form.append("file", (await filePart(picked.image)) as Blob, picked.image.fileName);
     const body = await call(http.post("/uploads", form, { headers: { "Content-Type": "multipart/form-data" } }));
     const uploaded = parse(Dto.envelope(Dto.UploadDto), body, "upload").data;
     return { id: uploaded.id, asset: uploaded.url, caption: captions[context] };
   }
 
   async capture(context: CaptureContext) {
-    const image = await this.camera.take(context);
-    return image ? this.upload(image, context) : null;
+    const picked = await this.pick(context);
+    return picked ? this.send(picked, context) : null;
   }
 
   async pickupSet() {

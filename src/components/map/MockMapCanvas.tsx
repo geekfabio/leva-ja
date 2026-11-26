@@ -54,7 +54,9 @@ export function MockMapCanvas({ markers = [], route, zones = [], pulse, onZonePr
         { latitude: z.coords.latitude - z.radiusKm / KM_PER_DEG, longitude: z.coords.longitude },
       ]),
     ];
-    const b = boundsOf(pts.length ? pts : placeList.map((p) => p.coords), 0.3);
+    // Sem pontos (ex.: bairros ainda por carregar) usa o centro de Luanda; evita limites NaN no SVG.
+    const fallback = [{ latitude: -8.81, longitude: 13.23 }];
+    const b = boundsOf(pts.length ? pts : placeList.length ? placeList.map((p) => p.coords) : fallback, 0.3);
     if (!size.width || !size.height) return b;
     // Ajusta a caixa à proporção do componente para não deformar o mapa.
     const latSpan = b.maxLat - b.minLat;

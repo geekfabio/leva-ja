@@ -30,7 +30,15 @@ export type ApiErrorDto = z.infer<typeof ApiErrorDto>;
 export const LocationDto = z.object({ lat: z.number(), lng: z.number() });
 export type LocationDto = z.infer<typeof LocationDto>;
 
-export const PlaceDto = z.object({ id: z.string(), label: z.string(), district: z.string(), city: z.string(), lat: z.number(), lng: z.number() });
+// Tolerante: lugares comerciais (lojas, restaurantes) podem vir sem bairro ou cidade, e coordenadas como texto.
+export const PlaceDto = z.object({
+  id: z.coerce.string(),
+  label: z.string(),
+  district: z.string().nullish(),
+  city: z.string().nullish(),
+  lat: z.coerce.number(),
+  lng: z.coerce.number(),
+});
 export type PlaceDto = z.infer<typeof PlaceDto>;
 
 export const PhotoDto = z.object({ id: z.string(), url: z.string(), caption: z.string() });

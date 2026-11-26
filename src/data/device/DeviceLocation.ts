@@ -12,6 +12,8 @@ export interface DeviceLocation {
   requestPermission(): Promise<boolean>;
   /** Posição actual, ou `null` sem autorização, sem sinal ou após o tempo limite. */
   coords(): Promise<Coordinates | null>;
+  /** Rua e bairro desta posição pelo geocodificador do telemóvel; `null` se não houver. */
+  street(coords: Coordinates): Promise<string | null>;
 }
 
 const TIMEOUT_MS = 8000;
@@ -44,6 +46,19 @@ export class ExpoDeviceLocation implements DeviceLocation {
         (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), TIMEOUT_MS)) ??
         (await Location.getLastKnownPositionAsync());
       return position ? { latitude: position.coords.latitude, longitude: position.coords.longitude } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async street(coords: Coordinates) {
+    try {
+      const [address] = await Location.reverseGeocodeAsync(coords);
+      if (!address) return null;
+      const parts = [address.street ?? address.name, address.district ?? address.subregion, address.city ?? address.region].filter(
+        (part, index, all): part is string => !!part && all.indexOf(part) === index,
+      );
+      return parts.length ? parts.join(", ") : null;
     } catch {
       return null;
     }
