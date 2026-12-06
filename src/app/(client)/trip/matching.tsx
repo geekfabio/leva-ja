@@ -80,8 +80,9 @@ export default function MatchingScreen() {
                 negotiation={negotiation}
                 side="client"
                 platformFee={request.price.platformFee}
+                estimate={request.price.total - request.price.platformFee}
                 pending={actions.pendingKey?.endsWith(negotiation.id) ?? false}
-                onAdjust={(direction) => actions.adjust(negotiation.id, direction)}
+                onAdjust={(direction, step) => actions.adjust(negotiation.id, direction, step)}
                 onAccept={() => accept(negotiation.id)}
                 onDecline={() => decline(negotiation.id)}
               />

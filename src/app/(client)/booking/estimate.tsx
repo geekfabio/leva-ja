@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { ArrowRight, Banknote, Info, Package, Tag, UserRound } from "lucide-react-native";
 import { AppHeader, AppText, BrandLogo, Card, Divider, EmptyState, InfoNote, MapPreview, PriceSummary, PrimaryButton, RouteSummary, ScreenContainer, SecondaryButton, SheetModal, TextButton, TextField, VehicleImage, AnimatedAmount } from "@/components/kit";
@@ -15,7 +15,7 @@ import { formatKz } from "@/utils/format";
 import { swap } from "@/features/navigation";
 import { toast } from "@/lib/toast";
 import { colors } from "@/theme/colors";
-import type { PromoPreview } from "@/types/domain";
+import type { CargoDetails, MovingDetails, PromoPreview, TowDetails, VehicleClass } from "@/types/domain";
 
 /** 20 · Estimativa e confirmação do pedido. */
 export default function EstimateStep() {
@@ -25,7 +25,36 @@ export default function EstimateStep() {
   const issues = useMemo(() => draftIssues(draft), [draft]);
   const distanceKm = draft.origin && draft.destination ? repositories().locations.distanceKm(draft.origin, draft.destination) : 0;
   const input = { kind: draft.kind, distanceKm, tow: draft.tow, cargo: draft.cargo, moving: draft.moving };
-  const estimate = estimatePrice(input);
+
+  // Carga e mudança de casa: o cliente vê o preço de cada categoria e escolhe a viatura antes de pedir.
+  const categoryKind = draft.kind === "cargo" || draft.kind === "house_move";
+  const categoryKey = JSON.stringify({ kind: draft.kind, o: draft.origin?.coords, d: draft.destination?.coords, s: draft.stops, c: { ...draft.cargo, vehicleClass: undefined }, m: { ...draft.moving, vehicleClass: undefined } });
+  const options = useQuery({
+    queryKey: ["category-options", categoryKey],
+    queryFn: () =>
+      repositories().requests.categoryOptions({
+        kind: draft.kind,
+        origin: draft.origin!,
+        destination: draft.destination!,
+        stops: draft.stops,
+        cargo: draft.cargo as CargoDetails,
+        moving: draft.moving as MovingDetails,
+        tow: draft.tow as TowDetails,
+      }),
+    enabled: categoryKind && !!draft.origin && !!draft.destination,
+  });
+  const optionList = options.data ?? [];
+  const selectedClass = draft.kind === "cargo" ? draft.cargo.vehicleClass : draft.kind === "house_move" ? draft.moving.vehicleClass : undefined;
+  const selected = optionList.find((option) => option.vehicleClass === selectedClass) ?? optionList[0];
+  const chooseCategory = (vehicleClass: VehicleClass) =>
+    draft.kind === "cargo" ? useBookingStore.getState().patchCargo({ vehicleClass }) : useBookingStore.getState().patchMoving({ vehicleClass });
+  // O pedido leva sempre a categoria que está à vista (mesmo que a escolha guardada já não exista nas opções).
+  useEffect(() => {
+    if (categoryKind && selected && selected.vehicleClass !== selectedClass) chooseCategory(selected.vehicleClass);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.vehicleClass, categoryKind]);
+
+  const estimate = categoryKind && selected ? selected.pricing : estimatePrice(input);
   const vehicle = recommendVehicle(input);
   const [code, setCode] = useState(draft.promoCode ?? "");
   const [promo, setPromo] = useState<PromoPreview | null>(null);
@@ -95,6 +124,37 @@ export default function EstimateStep() {
           <RouteSummary origin={draft.origin} destination={draft.destination} distanceKm={distanceKm} />
         </View>
       </Card>
+      {categoryKind ? (
+        <Card style={{ gap: 10 }}>
+          <AppText variant="title">Escolhe a viatura</AppText>
+          <AppText variant="caption" color={colors.muted}>
+            Preço deste trajecto em cada categoria. Escolhe a que queres chamar.
+          </AppText>
+          {options.isPending ? <AppText variant="body" color={colors.muted}>A calcular os preços…</AppText> : null}
+          {options.isError ? <SecondaryButton size="md" label="Tentar novamente" onPress={() => options.refetch()} /> : null}
+          {optionList.map((option) => {
+            const active = option.vehicleClass === selected?.vehicleClass;
+            return (
+              <Pressable
+                key={option.vehicleClass}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${option.title}, ${formatKz(payable(option.pricing))}`}
+                onPress={() => chooseCategory(option.vehicleClass)}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14, borderRadius: 14, borderWidth: 2, borderColor: active ? colors.primary : colors.border }}
+              >
+                <AppText variant="body" weight="semibold">
+                  {option.title}
+                </AppText>
+                <AppText variant="h3" color={active ? colors.primary : colors.ink}>
+                  {formatKz(payable(option.pricing))}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </Card>
+      ) : null}
+      {!categoryKind ? (
       <Card style={{ gap: 6 }}>
         <AppText variant="title">Viatura recomendada</AppText>
         <View style={{ alignItems: "center" }}>
@@ -113,6 +173,7 @@ export default function EstimateStep() {
           </View>
         </View>
       </Card>
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`Estimativa ${formatKz(payable(price))}. Ver detalhe do valor`} onPress={() => detail.current?.present()}>
         <Card tone="soft" style={{ gap: 4 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -122,7 +183,7 @@ export default function EstimateStep() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <AnimatedAmount value={payable(price)} weight="extrabold" color={colors.primary} style={{ fontSize: 40, lineHeight: 48, letterSpacing: -1, flex: 1 }} />
             <AppText variant="tiny" color={colors.muted} style={{ maxWidth: 130 }}>
-              Valor indicativo: podes negociar com o prestador antes de confirmares.
+              Valor indicativo. Depois de pedires, os prestadores podem propor outro preço.
             </AppText>
           </View>
         </Card>
