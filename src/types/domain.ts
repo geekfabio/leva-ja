@@ -103,6 +103,8 @@ export type Provider = {
   phone: string;
   rating: number;
   reviewsCount: number;
+  /** Estado da conta de prestador (`pending_approval` até a candidatura ser aprovada). */
+  accountStatus?: "pending_approval" | "active" | "suspended";
   verified: boolean;
   avatar?: string;
   vehicle: Vehicle;
@@ -140,7 +142,12 @@ export type MovingDetails = {
   when: "now" | "scheduled";
   date?: string;
   time?: string;
+  /** Categoria de viatura escolhida entre as opções com preço (mudança de casa). */
+  vehicleClass?: VehicleClass;
 };
+
+/** Uma das categorias apresentadas ao cliente com o seu preço (carga e mudança de casa). */
+export type CategoryOption = { vehicleClass: VehicleClass; title: string; pricing: PriceBreakdown };
 
 export type PriceBreakdown = {
   base: number;

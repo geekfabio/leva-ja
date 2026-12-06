@@ -39,5 +39,10 @@ export class MockLocationRepository implements LocationRepository {
     ]);
   }
 
+  // Modo mock não tem estradas: o trajecto é o segmento recto entre os dois pontos.
+  route(from: Coordinates, to: Coordinates) {
+    return simulate<Coordinates[]>(() => [{ ...from }, { ...to }], 0);
+  }
+
   distanceKm = roadDistanceKm;
 }

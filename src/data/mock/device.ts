@@ -32,6 +32,16 @@ export class SimulatedDeviceLocation implements DeviceLocation {
   async coords() {
     return this.granted ? { ...this.position } : null;
   }
+
+  /** Simulado: a rua vem da API (morada aproximada), sem geocodificação do telemóvel. */
+  async street() {
+    return null;
+  }
+
+  /** Simulado: sem sensor de rumo, a viatura fica orientada a norte. */
+  watchHeading() {
+    return () => undefined;
+  }
 }
 
 type PushGateway = { subscribe(token: string, handler: (message: PushMessage) => void): Unsubscribe };

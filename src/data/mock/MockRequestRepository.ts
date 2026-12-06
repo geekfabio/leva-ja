@@ -1,11 +1,11 @@
 import type { DeliveryProofData, Negotiation, NegotiationSide, PaymentMethodKind, Photo, ServiceRequest, ServiceStatus, Transaction } from "@/types/domain";
 import { buildRequest, type RequestInput } from "@/features/booking/factory";
-import { providerEarningFor } from "@/features/booking/pricing";
+import { categoryClasses, estimatePrice, providerEarningFor, vehicleClassLabel } from "@/features/booking/pricing";
 import { canTransition, clientAutoAdvance, transitionActor } from "@/features/service/stateMachine";
 import { serviceTitle } from "@/features/booking/catalog";
 import { placeList } from "@/mocks/places";
 import { approachStart, mockRoute, pointAlong, roadDistanceKm } from "@/utils/geo";
-import type { NearbyRequest, RequestActor, RequestQuery, RequestRepository } from "../repositories/RequestRepository";
+import type { CategoryOptionsInput, NearbyRequest, RequestActor, RequestQuery, RequestRepository } from "../repositories/RequestRepository";
 import { RepositoryError } from "../repositories/types";
 import { db, type MockDatabase } from "./database";
 import { DEMO_DRIVER_BONUS, discountFor, recordDiscount, releaseDiscount, rewardInviter } from "./discounts";
@@ -17,7 +17,10 @@ const NEGOTIATION_STEP = 50;
 const NEGOTIATION_RANGE = 0.15;
 const roundToStep = (value: number) => Math.round(value / NEGOTIATION_STEP) * NEGOTIATION_STEP;
 const clampToStep = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const negotiationBounds = (service: number) => ({ min: roundToStep(service * (1 - NEGOTIATION_RANGE)), max: roundToStep(service * (1 + NEGOTIATION_RANGE)) });
+const negotiationBounds = (service: number) => {
+  const span = roundToStep(service * NEGOTIATION_RANGE);
+  return { min: Math.max(NEGOTIATION_STEP, service - span), max: service + span };
+};
 const otherSide = (side: NegotiationSide): NegotiationSide => (side === "provider" ? "client" : "provider");
 const randomId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
@@ -83,6 +86,22 @@ export class MockRequestRepository implements RequestRepository {
         .map((r) => ({ request: this.database.withPeople(r), distanceKm: Math.max(1, roadDistanceKm(base, r.origin) - 1) }))
         .sort((a, b) => a.distanceKm - b.distanceKm);
     });
+  }
+
+  categoryOptions(input: CategoryOptionsInput) {
+    return simulate(() => {
+      const distanceKm = roadDistanceKm(input.origin, input.destination);
+      return (categoryClasses[input.kind] ?? []).map((vehicleClass) => ({
+        vehicleClass,
+        title: vehicleClassLabel[vehicleClass],
+        pricing: estimatePrice({
+          kind: input.kind,
+          distanceKm,
+          cargo: input.kind === "cargo" ? { ...input.cargo, vehicleClass } : input.cargo,
+          moving: input.kind === "house_move" ? { ...input.moving, vehicleClass } : input.moving,
+        }),
+      }));
+    }, 300);
   }
 
   create(input: Omit<RequestInput, "status" | "id">) {
@@ -184,7 +203,7 @@ export class MockRequestRepository implements RequestRepository {
    * simulada em `server.ts`); sem ele (uso directo do mock), usa o prestador
    * simulado do tipo de serviço.
    */
-  openNegotiation(requestId: string, direction: "up" | "down", providerId?: string) {
+  openNegotiation(requestId: string, amount: number, providerId?: string) {
     return simulate(() => {
       const r = this.find(requestId);
       const pid = providerId ?? simulatedProviderFor(r);
@@ -199,7 +218,7 @@ export class MockRequestRepository implements RequestRepository {
         id: randomId("neg"),
         requestId,
         providerId: pid,
-        amount: clampToStep(service + (direction === "up" ? NEGOTIATION_STEP : -NEGOTIATION_STEP), min, max),
+        amount: clampToStep(roundToStep(amount), min, max),
         minAmount: min,
         maxAmount: max,
         by: "provider",
@@ -212,12 +231,13 @@ export class MockRequestRepository implements RequestRepository {
   }
 
   /** Move o valor ±50 Kz dentro de `minAmount`/`maxAmount`; `by` vem de quem chamou (sessão em `server.ts`). */
-  adjustNegotiation(requestId: string, negotiationId: string, direction: "up" | "down", by?: NegotiationSide) {
+  adjustNegotiation(requestId: string, negotiationId: string, direction: "up" | "down", step = NEGOTIATION_STEP, by?: NegotiationSide) {
     return simulate(() => {
       const n = this.database.negotiation(negotiationId);
       if (n.requestId !== requestId) throw new RepositoryError("not_found", "Negociação não encontrada.");
       if (n.status !== "pending") throw new RepositoryError("invalid_transition", "Esta negociação já não está em aberto.");
-      const amount = clampToStep(n.amount + (direction === "up" ? NEGOTIATION_STEP : -NEGOTIATION_STEP), n.minAmount, n.maxAmount);
+      if (by && by === n.by) throw new RepositoryError("invalid_transition", "Aguarda a resposta do outro lado.");
+      const amount = clampToStep(n.amount + (direction === "up" ? step : -step), n.minAmount, n.maxAmount);
       return this.database.saveNegotiation({ ...n, amount, by: by ?? otherSide(n.by), updatedAt: now() });
     });
   }

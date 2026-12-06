@@ -27,4 +27,6 @@ export interface AuthRepository {
   changePassword(current: string, next: string): Promise<void>;
   /** Invalida o token no servidor. */
   logout(token: string): Promise<void>;
+  /** Elimina a conta de forma permanente (dados pessoais, moradas e sessões). Irreversível. */
+  deleteAccount(token: string): Promise<void>;
 }

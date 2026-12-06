@@ -34,13 +34,15 @@ export function MapSheetLayout({
       </View>
       <View style={{ flex: 1 - mapRatio, marginTop: -28, backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden" }}>
         <View style={{ alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginTop: 10, marginBottom: 4 }} />
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 }} showsVerticalScrollIndicator={false}>
+        {/* flex: 1 para a área rolável encolher e deixar sempre visível o rodapé de acções. */}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 }} showsVerticalScrollIndicator={false}>
           <Appear style={{ gap: 14 }} delay={80}>
             {children}
           </Appear>
         </ScrollView>
         {footer ? (
-          <SafeAreaView edges={["bottom"]} style={{ paddingHorizontal: 20, paddingBottom: 12, paddingTop: 6, gap: 10 }}>
+          // flexShrink 0: o rodapé mantém a altura das acções; quem encolhe é a área rolável acima.
+          <SafeAreaView edges={["bottom"]} style={{ flexShrink: 0, paddingHorizontal: 20, paddingBottom: 12, paddingTop: 6, gap: 10 }}>
             {footer}
           </SafeAreaView>
         ) : null}

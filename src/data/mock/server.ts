@@ -190,6 +190,7 @@ export function createMockServer(database: MockDatabase = db, { simulation = tru
       name: data.full_name,
       email: data.email,
       phone: data.phone,
+      password: data.password,
       serviceTypes: data.service_types,
       zoneIds: data.zone_ids,
       vehicle: data.vehicle
@@ -217,6 +218,7 @@ export function createMockServer(database: MockDatabase = db, { simulation = tru
     return repos.auth.changePassword(current_password, new_password);
   });
   add("post", "/auth/logout", ({ token }) => repos.auth.logout(token));
+  add("delete", "/auth/account", ({ token }) => repos.auth.deleteAccount(token));
   add("patch", "/clients/:id", async (ctx) => {
     const { params, body } = ctx;
     ownClient(ctx, params.id!);
@@ -290,14 +292,14 @@ export function createMockServer(database: MockDatabase = db, { simulation = tru
   });
   add("post", "/requests/:id/negotiations", async (ctx) => {
     if (!ctx.session.providerId) deny("Só um prestador pode negociar.");
-    const { direction } = input(Dto.NegotiationDirectionBodyDto, ctx.body);
-    return ok(map.fromNegotiation(await negotiationRepo.openNegotiation(ctx.params.id!, direction, ctx.session.providerId)));
+    const { amount_kz } = input(Dto.NegotiationOpenBodyDto, ctx.body);
+    return ok(map.fromNegotiation(await negotiationRepo.openNegotiation(ctx.params.id!, amount_kz, ctx.session.providerId)));
   }, { created: true });
   add("post", "/requests/:id/negotiations/:negotiationId/adjust", async (ctx) => {
     const n = await findNegotiation(ctx.params.id!, ctx.params.negotiationId!);
     const by = negotiationSide(ctx, n);
-    const { direction } = input(Dto.NegotiationDirectionBodyDto, ctx.body);
-    return ok(map.fromNegotiation(await negotiationRepo.adjustNegotiation(ctx.params.id!, ctx.params.negotiationId!, direction, by)));
+    const { direction, step_kz } = input(Dto.NegotiationAdjustBodyDto, ctx.body);
+    return ok(map.fromNegotiation(await negotiationRepo.adjustNegotiation(ctx.params.id!, ctx.params.negotiationId!, direction, step_kz, by)));
   });
   add("post", "/requests/:id/negotiations/:negotiationId/accept", async (ctx) => {
     const n = await findNegotiation(ctx.params.id!, ctx.params.negotiationId!);

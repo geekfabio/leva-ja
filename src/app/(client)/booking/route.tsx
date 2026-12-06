@@ -3,7 +3,9 @@ import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
-import { ArrowLeft, ArrowRight, CirclePlus, LocateFixed, MapPin, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, CirclePlus, LocateFixed, MapPin, MapPinned, X } from "lucide-react-native";
+import { go } from "@/features/navigation";
+import { usePickOnMap } from "@/features/location/pickOnMap";
 import { AppText, IconButton, MapPreview, PrimaryButton, SecondaryButton, StepProgress, type MapMarker } from "@/components/kit";
 import { AddressPicker } from "@/components/service/AddressPicker";
 import { routeSchema } from "@/features/booking/schemas";
@@ -16,7 +18,24 @@ import { colors, radius } from "@/theme/colors";
 
 type Target = "origin" | "destination" | "stop";
 
-function PlaceField({ label, place, onPress, onClear, kind, error }: { label: string; place: Place | null; onPress: () => void; onClear: () => void; kind: "origin" | "destination" | "stop"; error?: string }) {
+
+function PlaceField({
+  label,
+  place,
+  onPress,
+  onClear,
+  onPickOnMap,
+  kind,
+  error,
+}: {
+  label: string;
+  place: Place | null;
+  onPress: () => void;
+  onClear: () => void;
+  onPickOnMap?: () => void;
+  kind: "origin" | "destination" | "stop";
+  error?: string;
+}) {
   return (
     <View style={{ gap: 4 }}>
       <Pressable
@@ -24,30 +43,50 @@ function PlaceField({ label, place, onPress, onClear, kind, error }: { label: st
         accessibilityLabel={`${label}: ${place?.label ?? "por escolher"}`}
         accessibilityHint="Abre a pesquisa de moradas"
         onPress={onPress}
-        style={({ pressed }) => ({
+        android_ripple={{ color: colors.primarySoft }}
+        style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 14,
+          gap: 12,
           minHeight: 68,
-          paddingHorizontal: 16,
+          paddingLeft: 16,
+          paddingRight: place ? 8 : 16,
+          paddingVertical: 10,
           borderRadius: radius.md,
           borderWidth: error ? 1.5 : 1,
           borderColor: error ? colors.danger : colors.border,
-          backgroundColor: pressed ? colors.primarySoft : colors.card,
-        })}
+          backgroundColor: colors.card,
+        }}
       >
-        {kind === "destination" ? <MapPin size={24} color={colors.white} fill={colors.accent} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: colors.accent }} />}
-        <View style={{ flex: 1 }}>
+        <View style={{ width: 24, alignItems: "center", justifyContent: "center" }}>
+          {kind === "destination" ? <MapPin size={24} color={colors.primary} fill={colors.primarySoft} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: colors.accent }} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <AppText variant="caption" color={colors.muted}>
             {label}
           </AppText>
-          <AppText variant="title" weight="semibold" color={place ? colors.ink : colors.subtle}>
+          <AppText variant="title" weight="semibold" color={place ? colors.ink : colors.subtle} numberOfLines={1}>
             {place?.label ?? "Escolher morada"}
           </AppText>
         </View>
+        {onPickOnMap ? (
+          // Acção discreta: marcar o ponto arrastando o mapa, sem competir com o campo de pesquisa.
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Marcar ${label.toLowerCase()} no mapa`}
+            hitSlop={8}
+            onPress={onPickOnMap}
+            style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: colors.background }}
+          >
+            <MapPinned size={16} color={colors.primary} />
+            <AppText variant="tiny" weight="bold" color={colors.primary}>
+              No mapa
+            </AppText>
+          </Pressable>
+        ) : null}
         {place ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Limpar ${label}`} hitSlop={10} onPress={onClear}>
-            <X size={22} color={colors.text} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Limpar ${label}`} hitSlop={10} onPress={onClear} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+            <X size={20} color={colors.muted} />
           </Pressable>
         ) : null}
       </Pressable>
@@ -77,6 +116,15 @@ export default function RouteStep() {
   const open = (t: Target) => {
     setTarget(t);
     picker.current?.present();
+  };
+  // Marcar no mapa: arrasta-se o mapa até ao ponto; o campo começa no valor que já tem.
+  const openOnMap = (t: "origin" | "destination") => {
+    const current = t === "origin" ? origin : destination;
+    usePickOnMap.getState().open((picked) => {
+      patch(t === "origin" ? { origin: picked } : { destination: picked });
+      setErrors({});
+    }, { label: t === "origin" ? "Local de recolha" : "Destino", initial: current?.coords });
+    go("/pick-location");
   };
   const onPick = (place: Place) => {
     if (target === "origin") patch({ origin: place });
@@ -117,11 +165,11 @@ export default function RouteStep() {
         <AppText variant="h2" accessibilityRole="header">
           Trajecto do serviço
         </AppText>
-        <PlaceField kind="origin" label="Local de recolha" place={origin} onPress={() => open("origin")} onClear={() => patch({ origin: null })} error={errors.origin} />
+        <PlaceField kind="origin" label="Local de recolha" place={origin} onPress={() => open("origin")} onPickOnMap={() => openOnMap("origin")} onClear={() => patch({ origin: null })} error={errors.origin} />
         {stops.map((stop, i) => (
           <PlaceField key={`${stop.id}-${i}`} kind="stop" label={`Paragem ${i + 1}`} place={stop} onPress={() => undefined} onClear={() => patch({ stops: stops.filter((_, j) => j !== i) })} />
         ))}
-        <PlaceField kind="destination" label="Destino" place={destination} onPress={() => open("destination")} onClear={() => patch({ destination: null })} error={errors.destination} />
+        <PlaceField kind="destination" label="Destino" place={destination} onPress={() => open("destination")} onPickOnMap={() => openOnMap("destination")} onClear={() => patch({ destination: null })} error={errors.destination} />
         {stops.length < 2 ? <SecondaryButton size="md" label="Adicionar paragem" icon={<CirclePlus size={22} color={colors.primary} />} onPress={() => open("stop")} /> : null}
         <View style={{ paddingBottom: 12 }}>
           <PrimaryButton label="Continuar" onPress={submit} trailingIcon={<ArrowRight size={22} color={colors.white} />} />

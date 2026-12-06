@@ -7,6 +7,20 @@ import type {
   VehicleClass,
 } from "@/types/domain";
 
+/** Categorias com preço apresentadas ao cliente antes de pedir (mesma lista que a API em `lib/pricing.ts`). */
+export const categoryClasses: Partial<Record<ServiceKind, VehicleClass[]>> = {
+  cargo: ["tuk_tuk", "pickup", "van"],
+  house_move: ["pickup", "van", "truck"],
+};
+
+export const vehicleClassLabel: Record<VehicleClass, string> = {
+  tow_truck: "Reboque",
+  tuk_tuk: "Tuk-tuk",
+  pickup: "Pickup",
+  van: "Carrinha",
+  truck: "Camião",
+};
+
 export const PLATFORM_FEE = 500;
 /** Comissão da plataforma aplicada ao valor do serviço para obter o ganho do prestador. */
 export const PROVIDER_COMMISSION = 0.15;
@@ -49,6 +63,7 @@ export function extrasFor(input: PricingInput) {
   }
   if ((input.kind === "small_move" || input.kind === "house_move") && moving) {
     if (input.kind === "house_move") extras += Math.max(0, (moving.rooms ?? 1) - 1) * 2000;
+    if (input.kind === "house_move" && moving.vehicleClass) extras += { pickup: 0, van: 2000, truck: 6000 }[moving.vehicleClass as "pickup" | "van" | "truck"] ?? 0;
     extras += (moving.helpers ?? 0) * 2500;
     if (!moving.elevator) extras += ((moving.pickupFloor ?? 0) + (moving.deliveryFloor ?? 0)) * 500;
     if (moving.disassembly) extras += 5000;
