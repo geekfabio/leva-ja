@@ -57,9 +57,10 @@ export function useNegotiationActions(requestId: string, reload: () => void | Pr
 
   return {
     pendingKey,
-    open: (direction: "up" | "down") => run("open", () => repositories().requests.openNegotiation(requestId, direction)),
-    adjust: (negotiationId: string, direction: "up" | "down") =>
-      run(`adjust-${negotiationId}`, () => repositories().requests.adjustNegotiation(requestId, negotiationId, direction)),
+    /** Propõe `amount` (Kz sem a taxa) ao cliente. */
+    open: (amount: number) => run("open", () => repositories().requests.openNegotiation(requestId, amount)),
+    adjust: (negotiationId: string, direction: "up" | "down", step?: number) =>
+      run(`adjust-${negotiationId}`, () => repositories().requests.adjustNegotiation(requestId, negotiationId, direction, step)),
     accept: (negotiationId: string) =>
       run(`accept-${negotiationId}`, async () => useServiceStore.getState().upsert(await repositories().requests.acceptNegotiation(requestId, negotiationId))),
     decline: (negotiationId: string) => run(`decline-${negotiationId}`, () => repositories().requests.declineNegotiation(requestId, negotiationId)),

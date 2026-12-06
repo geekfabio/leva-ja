@@ -2,7 +2,9 @@ import { useRef } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { ArrowLeft, Camera, Clock3, Ellipsis, Flag, Layers, LocateFixed, PackageCheck, Siren } from "lucide-react-native";
+import { ArrowLeft, Camera, Clock3, Ellipsis, Flag, PackageCheck, Siren } from "lucide-react-native";
+import { useRoadRoute } from "@/components/map/useRoadRoute";
+import { pointAlong } from "@/utils/geo";
 import { AppHeader, AppText, Avatar, Card, ContactActions, EmptyState, IconButton, InfoNote, ListRow, PrimaryButton, ScreenContainer, SecondaryButton, ServiceTimeline, SheetModal, StatusBadge, VehicleImage } from "@/components/kit";
 import { MapSheetLayout } from "@/components/service/MapSheetLayout";
 import { serviceTitle } from "@/features/booking/catalog";
@@ -36,6 +38,8 @@ export default function ActiveServiceScreen() {
   const vehicle = me.vehicle;
   const unread = useChatStore((s) => unreadCount(id ? s.threads[id] : undefined, "provider"));
   const more = useRef<BottomSheetModal>(null);
+  // Trajecto real pelas estradas: a viatura em transporte fica sobre esta linha, não numa recta entre pontos.
+  const roadRoute = useRoadRoute(request ? { from: request.origin.coords, to: request.destination.coords } : undefined);
   if (!request || request.status === "searching" || request.status === "cancelled")
     return (
       <ScreenContainer header={<AppHeader title="Serviço em curso" />}>
@@ -73,7 +77,8 @@ export default function ActiveServiceScreen() {
           ) : (
             <InfoNote tone="soft" title="A aguardar o cliente">O cliente está a confirmar a recolha na app.</InfoNote>
           )}
-          <SecondaryButton label="Simular confirmação do cliente" disabled={!request.pickupPhotos.length} onPress={run} />
+          {/* Ação de teste: a confirmação real é feita pelo cliente na sua app. */}
+          {__DEV__ ? <SecondaryButton label="Simular confirmação do cliente" disabled={!request.pickupPhotos.length} onPress={run} /> : null}
         </>
       );
     if (action) return <PrimaryButton label={action.label} icon={action.to === "proof" ? <PackageCheck size={22} color={colors.white} /> : undefined} onPress={run} />;
@@ -82,7 +87,7 @@ export default function ActiveServiceScreen() {
 
   return (
     <MapSheetLayout
-      mapRatio={0.46}
+      mapRatio={0.4}
       map={{
         route: going ? { from: start, to: request.origin.coords } : { from: request.origin.coords, to: request.destination.coords },
         markers: going
@@ -92,7 +97,7 @@ export default function ActiveServiceScreen() {
             ]
           : [
               { id: "o", kind: "origin", coords: request.origin.coords, label: request.origin.area },
-              { id: "v", kind: "vehicle", coords: request.status === "in_transit" ? { latitude: (request.origin.coords.latitude + request.destination.coords.latitude) / 2, longitude: (request.origin.coords.longitude + request.destination.coords.longitude) / 2 } : request.origin.coords, icon: request.kind === "tow" ? "tow" : "cargo" },
+              { id: "v", kind: "vehicle", coords: request.status === "in_transit" ? pointAlong(roadRoute.length > 1 ? roadRoute : [request.origin.coords, request.destination.coords], 0.5) : request.origin.coords, icon: request.kind === "tow" ? "tow" : "cargo" },
               { id: "d", kind: "destination", coords: request.destination.coords, label: request.destination.area },
             ],
       }}
@@ -104,10 +109,6 @@ export default function ActiveServiceScreen() {
               <AppText variant="h3">Serviço em curso</AppText>
             </View>
             <IconButton variant="floating" label="Mais opções" icon={<Ellipsis size={22} color={colors.ink} />} onPress={() => more.current?.present()} />
-          </View>
-          <View style={{ alignItems: "flex-end", gap: 10 }}>
-            <IconButton variant="floating" label="Centrar" icon={<LocateFixed size={22} color={colors.ink} />} onPress={() => toast.info("Mapa centrado")} />
-            <IconButton variant="floating" label="Camadas do mapa" icon={<Layers size={22} color={colors.ink} />} onPress={() => toast.info("Camadas indisponíveis no mapa simulado")} />
           </View>
         </View>
       }
