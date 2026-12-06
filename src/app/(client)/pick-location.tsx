@@ -17,9 +17,12 @@ const FALLBACK: Coordinates = { latitude: -8.81, longitude: 13.23 };
 /** Escolher o local arrastando o mapa: o pin fica fixo no centro e a morada é a do centro. */
 export default function PickLocationScreen() {
   const { data: current } = useCurrentLocation();
-  const [center, setCenter] = useState<Coordinates>(current?.coords ?? FALLBACK);
+  // Começa no valor que o campo já tem (se houver), senão na posição actual.
+  const label = usePickOnMap((s) => s.label);
+  const requested = usePickOnMap((s) => s.initial);
+  const initial = requested ?? current?.coords ?? FALLBACK;
+  const [center, setCenter] = useState<Coordinates>(initial);
   const [busy, setBusy] = useState(false);
-  const initial = current?.coords ?? FALLBACK;
 
   const close = () => {
     usePickOnMap.getState().clear();
@@ -58,7 +61,7 @@ export default function PickLocationScreen() {
       </View>
       <View style={{ position: "absolute", left: 16, right: 16, bottom: 24, backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 12 }}>
         <AppText variant="caption" color={colors.muted}>
-          Arrasta o mapa para posicionar o pin
+          {label ? `${label}: arrasta o mapa até o pin` : "Arrasta o mapa até o pin"}
         </AppText>
         <PrimaryButton label="Confirmar este local" loading={busy} onPress={confirm} />
       </View>

@@ -37,6 +37,11 @@ export class SimulatedDeviceLocation implements DeviceLocation {
   async street() {
     return null;
   }
+
+  /** Simulado: sem sensor de rumo, a viatura fica orientada a norte. */
+  watchHeading() {
+    return () => undefined;
+  }
 }
 
 type PushGateway = { subscribe(token: string, handler: (message: PushMessage) => void): Unsubscribe };

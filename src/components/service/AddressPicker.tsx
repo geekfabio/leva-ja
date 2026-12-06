@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
 import { BottomSheetTextInput, type BottomSheetModal } from "@gorhom/bottom-sheet";
 import { BriefcaseBusiness, House, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react-native";
@@ -25,7 +25,13 @@ export const AddressPicker = forwardRef<BottomSheetModal, { title: string; onPic
   // Referência interna da folha: permite fechá-la antes de abrir o ecrã do mapa.
   const sheet = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheet.current as BottomSheetModal);
-  const { data, isLoading, isError, refetch } = usePlaceSearch(query);
+  // Só pesquisa quando o utilizador para de escrever: cada pesquisa na API é um pedido pago à Google.
+  const [settled, setSettled] = useState(query);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(query), 350);
+    return () => clearTimeout(t);
+  }, [query]);
+  const { data, isLoading, isError, refetch } = usePlaceSearch(settled);
   const { data: current } = useCurrentLocation();
   const pick = (place: Place) => {
     onPick(place);
