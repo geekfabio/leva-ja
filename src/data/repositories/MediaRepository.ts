@@ -1,7 +1,7 @@
 import type { Photo } from "@/types/domain";
 import type { PickedImage } from "../device/DeviceCamera";
 
-export type CaptureContext = "cargo" | "vehicle" | "delivery";
+export type CaptureContext = "cargo" | "vehicle" | "delivery" | "document";
 
 /** Fotografia escolhida mas ainda não enviada. `image` existe com a câmara/galeria reais. */
 export type PickedPhoto = { photo: Photo; image?: PickedImage };

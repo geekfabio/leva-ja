@@ -24,6 +24,8 @@ import type {
   PriceBreakdown,
   PromoPreview,
   ReferralSummary,
+  CategoryOption,
+  VehicleClass,
 } from "@/types/domain";
 import type { RequestInput } from "@/features/booking/factory";
 import { initialsOf } from "@/utils/format";
@@ -54,6 +56,8 @@ const toPrice = (dto: D<typeof Dto.PricingDto>): PriceBreakdown => ({
   total: dto.total_kz,
   ...(dto.discount_kz ? { discount: dto.discount_kz, discountLabel: dto.discount_label } : {}),
 });
+export const toCategoryOptions = (dto: D<typeof Dto.CategoryOptionsDto>): CategoryOption[] =>
+  dto.options.map((option) => ({ vehicleClass: option.vehicle_class as VehicleClass, title: option.title, pricing: toPrice(option.pricing) }));
 const fromPrice = (p: PriceBreakdown): D<typeof Dto.PricingDto> => ({
   base_kz: p.base,
   distance_kz: p.distance,
@@ -128,6 +132,7 @@ export const toProvider = (dto: Dto.ProviderDto): Provider => ({
   reviewsCount: dto.reviews_count,
   verified: dto.verified,
   avatar: orUndefined(dto.avatar_url),
+  accountStatus: dto.account_status,
   vehicle: toVehicle(dto.vehicle),
   coords: toCoordinates(dto.location),
 });
@@ -177,8 +182,10 @@ const toMoving = (dto: D<typeof Dto.MovingDetailsDto>): MovingDetails => ({
   when: dto.when,
   date: orUndefined(dto.date),
   time: orUndefined(dto.time),
+  vehicleClass: dto.vehicle_class,
 });
 const fromMoving = (m: MovingDetails): D<typeof Dto.MovingDetailsDto> => ({
+  vehicle_class: m.vehicleClass,
   property_type: orNull(m.propertyType),
   rooms: m.rooms,
   items: m.items,
@@ -528,6 +535,7 @@ export const fromApplicationInput = (a: ApplicationInput): D<typeof Dto.Applicat
   full_name: a.name,
   email: a.email,
   phone: a.phone,
+  password: a.password,
   service_types: a.serviceTypes,
   zone_ids: a.zoneIds,
   vehicle: a.vehicle

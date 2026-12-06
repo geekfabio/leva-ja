@@ -9,6 +9,7 @@ const captions: Record<CaptureContext, string> = {
   cargo: "Foto da carga",
   vehicle: "Foto da viatura",
   delivery: "Comprovativo de entrega",
+  document: "Documento",
 };
 
 /**

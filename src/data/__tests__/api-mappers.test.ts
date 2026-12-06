@@ -55,6 +55,7 @@ describe("formato da API → domínio (fixtures escritas à mão, como as do bac
       name: "Ana Neto",
       email: "ana@angoleva.ao",
       phone: "923456789",
+      password: "segredo123",
       serviceTypes: ["tow", "cargo"],
       zoneIds: ["zone-luanda"],
       vehicle: { brand: "Toyota", model: "Hilux", plate: "LD-12-34-AB", color: "Branco", class: "pickup", categoryLabel: "Pickup aberta", capacityKg: 1200, year: 2020 },
@@ -63,12 +64,13 @@ describe("formato da API → domínio (fixtures escritas à mão, como as do bac
       full_name: "Ana Neto",
       email: "ana@angoleva.ao",
       phone: "923456789",
+      password: "segredo123",
       service_types: ["tow", "cargo"],
       zone_ids: ["zone-luanda"],
       vehicle: { brand: "Toyota", model: "Hilux", plate: "LD-12-34-AB", color: "Branco", class: "pickup", category_label: "Pickup aberta", capacity_kg: 1200, year: 2020 },
     });
 
-    const withoutVehicle = map.fromApplicationInput({ name: "Ana Neto", email: "ana@angoleva.ao", phone: "923456789", serviceTypes: ["tow"], zoneIds: ["zone-luanda"], vehicle: null });
+    const withoutVehicle = map.fromApplicationInput({ name: "Ana Neto", email: "ana@angoleva.ao", phone: "923456789", password: "segredo123", serviceTypes: ["tow"], zoneIds: ["zone-luanda"], vehicle: null });
     expect(Dto.ApplicationBodyDto.parse(withoutVehicle).vehicle).toBeNull();
   });
 

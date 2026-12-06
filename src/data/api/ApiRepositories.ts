@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import type { Repositories } from "../repositories";
 import { MockMediaRepository } from "../mock/MockMediaRepository";
 import { roadDistanceKm } from "@/utils/geo";
+import { decodePolyline } from "@/utils/polyline";
 import { call, http, setAuthToken, setAuthTokens, setTokenRefresher } from "../http/client";
 import * as Dto from "./dto";
 import * as map from "./mappers";
@@ -90,6 +91,8 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
     },
 
     requests: {
+      categoryOptions: async (input) =>
+        map.toCategoryOptions(await one(Dto.CategoryOptionsDto, http.post("/pricing/options", map.fromCreateRequest({ ...input, clientId: "" })), "opções de preço")),
       list: async (query) =>
         (await many(Dto.ServiceRequestDto, http.get("/requests", { params: { client_id: query?.clientId, provider_id: query?.providerId, status: query?.status?.join(",") } }), "pedidos")).map(
           map.toServiceRequest,
@@ -104,9 +107,9 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
         map.toServiceRequest(await one(Dto.ServiceRequestDto, http.post(`/requests/${id}/proposal`, { provider_id: providerId, amount_kz: amount, reason }), "pedido")),
       answerProposal: async (id, accepted) => map.toServiceRequest(await one(Dto.ServiceRequestDto, http.post(`/requests/${id}/proposal/answer`, { accepted }), "pedido")),
       negotiations: async (requestId) => (await many(Dto.NegotiationDto, http.get(`/requests/${requestId}/negotiations`), "negociações")).map(map.toNegotiation),
-      openNegotiation: async (requestId, direction) => map.toNegotiation(await one(Dto.NegotiationDto, http.post(`/requests/${requestId}/negotiations`, { direction }), "negociação")),
-      adjustNegotiation: async (requestId, negotiationId, direction) =>
-        map.toNegotiation(await one(Dto.NegotiationDto, http.post(`/requests/${requestId}/negotiations/${negotiationId}/adjust`, { direction }), "negociação")),
+      openNegotiation: async (requestId, amount) => map.toNegotiation(await one(Dto.NegotiationDto, http.post(`/requests/${requestId}/negotiations`, { amount_kz: amount }), "negociação")),
+      adjustNegotiation: async (requestId, negotiationId, direction, step) =>
+        map.toNegotiation(await one(Dto.NegotiationDto, http.post(`/requests/${requestId}/negotiations/${negotiationId}/adjust`, { direction, ...(step ? { step_kz: step } : {}) }), "negociação")),
       acceptNegotiation: async (requestId, negotiationId) =>
         map.toServiceRequest(await one(Dto.ServiceRequestDto, http.post(`/requests/${requestId}/negotiations/${negotiationId}/accept`), "pedido")),
       declineNegotiation: async (requestId, negotiationId) =>
@@ -131,7 +134,17 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
       updateVehicle: async (providerId, values) => map.toVehicle(await one(Dto.VehicleDto, http.patch(`/providers/${providerId}/vehicle`, map.fromVehiclePatch(values)), "viatura")),
       listZones: async () => (await many(Dto.ZoneDto, http.get("/zones"), "zonas")).map(map.toZone),
       saveCoverage: async (providerId, coverage) => map.toCoverage(await one(Dto.CoverageDto, http.put(`/providers/${providerId}/coverage`, map.fromCoverage(coverage)), "cobertura")),
-      submitDocument: async (providerId, documentId) => map.toDocument(await one(Dto.DocumentDto, http.post(`/providers/${providerId}/documents/${documentId}`), "documento")),
+      submitDocument: async (providerId, documentId, input) =>
+        map.toDocument(
+          await one(
+            Dto.DocumentDto,
+            http.post(
+              `/providers/${providerId}/documents/${documentId}`,
+              input ? { title: input.title, kind: input.kind, file_url: input.fileUrl ?? null } : undefined,
+            ),
+            "documento",
+          ),
+        ),
       decline: (providerId, requestId) => none(http.post(`/providers/${providerId}/declined`, { request_id: requestId })),
       updateLocation: (providerId, coords) => none(http.put(`/providers/${providerId}/location`, map.fromCoordinates(coords))),
       withdraw: async (providerId, amount) => map.toTransaction(await one(Dto.TransactionDto, http.post(`/providers/${providerId}/withdrawals`, { amount_kz: amount }), "levantamento")),
@@ -162,6 +175,10 @@ export function createApiRepositories({ realtime, pollIntervalMs = env.pollInter
       reverseGeocode: async (coords) => map.toPlace(await one(Dto.PlaceDto, http.get("/locations/reverse", { params: map.fromCoordinates(coords) }), "morada")),
       search: async (query) => (await many(Dto.PlaceDto, http.get("/locations/search", { params: { q: query } }), "moradas")).map(map.toPlace),
       areas: async () => (await many(Dto.PlaceDto, http.get("/locations/areas"), "bairros")).map(map.toPlace),
+      route: async (from, to) => {
+        const { polyline } = await one(z.object({ polyline: z.string() }), http.get("/locations/route", { params: { from_lat: from.latitude, from_lng: from.longitude, to_lat: to.latitude, to_lng: to.longitude } }), "trajecto");
+        return decodePolyline(polyline);
+      },
       nearbyVehicles: async (around) =>
         (await many(Dto.NearbyVehicleDto, http.get("/vehicles/nearby", { params: map.fromCoordinates(around) }), "viaturas próximas")).map(map.toNearbyVehicle),
       // Estimativa local; o valor oficial vem no pedido devolvido pela API.
