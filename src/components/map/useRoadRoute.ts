@@ -12,7 +12,7 @@ type RouteEnds = { from: Coordinates; to: Coordinates };
 export function useRoadRoute(route?: RouteEnds): Coordinates[] {
   const query = useQuery({
     queryKey: ["road-route", route?.from.latitude, route?.from.longitude, route?.to.latitude, route?.to.longitude],
-    queryFn: ({ signal }) => fetchRoadRoute(route!.from, route!.to, signal),
+    queryFn: () => fetchRoadRoute(route!.from, route!.to),
     enabled: !!route,
     staleTime: Infinity,
     retry: 1,

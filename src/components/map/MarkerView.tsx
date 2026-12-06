@@ -3,7 +3,7 @@ import { MapPin, Package, Truck, Car } from "lucide-react-native";
 import { colors, shadow } from "@/theme/colors";
 import { AppText } from "@/components/core/AppText";
 import type { MapMarker } from "./types";
-import { TowTruckIcon } from "@/components/service/ServiceIcon";
+import { TowTruckIcon, TukTukIcon } from "@/components/service/ServiceIcon";
 
 /** Aparência dos marcadores, partilhada pelo mapa nativo e pelo mapa mock. */
 export function MarkerView({ marker }: { marker: MapMarker }) {
@@ -44,7 +44,8 @@ export function MarkerView({ marker }: { marker: MapMarker }) {
         <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#2563EB", borderWidth: 3, borderColor: colors.white }} />
       </View>
     );
-  const Icon = marker.icon === "tow" ? TowTruckIcon : marker.icon === "move" ? Truck : marker.kind === "request" ? Package : Car;
+  const Icon =
+    marker.icon === "tuk_tuk" ? TukTukIcon : marker.icon === "tow" ? TowTruckIcon : marker.icon === "move" ? Truck : marker.kind === "request" ? Package : Car;
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <View
