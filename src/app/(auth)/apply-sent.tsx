@@ -9,7 +9,7 @@ import { colors } from "@/theme/colors";
 
 type Phase = "sending" | "sent" | "error";
 
-/** Candidatura a prestador: envio e confirmação ("a resposta chega por email"). */
+/** Candidatura a prestador: cria a conta e entra. Segue-se o envio dos documentos e das fotos da viatura. */
 export default function ApplySentScreen() {
   const [phase, setPhase] = useState<Phase>("sending");
 
@@ -26,7 +26,7 @@ export default function ApplySentScreen() {
   if (phase === "error") {
     return (
       <ScreenContainer header={<AppHeader title="Candidatura" back={false} />} gap={20}>
-        <ErrorState title="Não foi possível enviar" description={useApplicationStore.getState().lastError ?? "Verifica a ligação e tenta novamente."} onRetry={send} />
+        <ErrorState title="Não foi possível criar a conta" description={useApplicationStore.getState().lastError ?? "Verifica a ligação e tenta novamente."} onRetry={send} />
       </ScreenContainer>
     );
   }
@@ -36,22 +36,19 @@ export default function ApplySentScreen() {
       <Image source={illustrations.emailEnvelope} style={{ width: "100%", height: 220 }} contentFit="contain" accessibilityLabel="" />
       <View style={{ alignItems: "center", gap: 8 }}>
         <AppText variant="h1" align="center" accessibilityRole="header">
-          {phase === "sending" ? "A enviar a candidatura…" : "Candidatura enviada"}
+          {phase === "sending" ? "A criar a tua conta…" : "Conta criada"}
         </AppText>
         <AppText variant="body" align="center" color={colors.muted}>
           {phase === "sending"
             ? "Aguarda um momento."
-            : "Vais receber uma resposta por email, depois de um administrador rever a tua candidatura."}
+            : "A candidatura está por aprovar. Envia agora os documentos e as fotos da viatura; um administrador revê-os e aprova a conta."}
         </AppText>
       </View>
       <PrimaryButton
-        label="Voltar ao início"
+        label="Enviar documentos"
         loading={phase === "sending"}
         disabled={phase === "sending"}
-        onPress={() => {
-          useApplicationStore.getState().reset();
-          swap("/login");
-        }}
+        onPress={() => swap("/partner/onboarding")}
       />
     </ScreenContainer>
   );
