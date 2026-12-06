@@ -142,7 +142,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
     logout: async () => {
       const { token } = get();
       // A sessão local termina sempre, mesmo que o servidor não responda.
-      set({ authenticated: false, role: null, token: null });
+      set({ authenticated: false, role: null, token: null, providerId: null });
       await persist(sessionVault().clear());
       if (token) await repositories().auth.logout(token).catch(() => undefined);
     },

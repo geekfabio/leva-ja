@@ -1,5 +1,8 @@
 import { configureMock } from "@/data";
 
+// O rascunho de reserva (useBookingStore) persiste em AsyncStorage, que não existe no Jest.
+jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
+
 // O expo-notifications avisa ao ser importado fora de uma build nativa; nos testes não há push real
 // (notifications.test.ts tem o seu próprio mock).
 jest.mock("expo-notifications", () => ({
