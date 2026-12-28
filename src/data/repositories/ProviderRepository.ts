@@ -2,6 +2,8 @@ import type { Coordinates, Provider, ProviderDocument, Review, ServiceKind, Tran
 import type { Unsubscribe } from "./types";
 
 export type Coverage = { zones: string[]; services: ServiceKind[] };
+/** Documento enviado pelo prestador. `fileUrl` vem de `POST /uploads` (caminho `/uploads/:id`). */
+export type DocumentSubmission = { title: string; kind: ProviderDocument["icon"]; fileUrl?: string | null };
 export type PayoutAccount = { bank: string; iban: string; holder: string };
 /** `payout` só existe depois de o prestador indicar uma conta bancária. */
 export type Wallet = { balance: number; transactions: Transaction[]; payout: PayoutAccount | null };
@@ -29,7 +31,11 @@ export interface ProviderRepository {
   updateVehicle(providerId: string, values: Partial<Vehicle>): Promise<Vehicle>;
   listZones(): Promise<Zone[]>;
   saveCoverage(providerId: string, coverage: Coverage): Promise<Coverage>;
-  submitDocument(providerId: string, documentId: string): Promise<ProviderDocument>;
+  /**
+   * Envia (ou actualiza) um documento. Sem `input` reenvia um documento já existente;
+   * com `input` cria-o (ex.: documentos da candidatura, ainda sem registo no servidor).
+   */
+  submitDocument(providerId: string, documentId: string, input?: DocumentSubmission): Promise<ProviderDocument>;
   decline(providerId: string, requestId: string): Promise<void>;
   /** GPS real do prestador (o acompanhamento do cliente lê `request.provider.coords`). */
   updateLocation(providerId: string, coords: Coordinates): Promise<void>;

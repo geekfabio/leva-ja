@@ -130,4 +130,14 @@ export class MockAuthRepository implements AuthRepository {
       this.database.sessions.delete(token);
     }, 0);
   }
+
+  deleteAccount(token: string) {
+    return simulate(() => {
+      const session = this.database.sessions.get(token);
+      if (!session) throw new RepositoryError("unauthorized", "A sessão expirou. Volta a entrar para eliminar a conta.");
+      if (session.refreshToken) this.database.refreshTokens.delete(session.refreshToken);
+      this.database.clients.delete(session.user.id);
+      this.database.sessions.delete(token);
+    }, 800);
+  }
 }

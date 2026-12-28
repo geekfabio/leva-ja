@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Mail, Phone, UserRound } from "lucide-react-native";
+import { ArrowRight, Lock, Mail, Phone, UserRound } from "lucide-react-native";
 import { AppHeader, AppText, PrimaryButton, ScreenContainer, TextButton, TextField } from "@/components/kit";
 import { applicantSchema, type ApplicantForm } from "@/features/provider/applicationSchemas";
 import { useApplicationStore } from "@/stores/useApplicationStore";
@@ -29,7 +29,7 @@ export default function ApplyScreen() {
   const applicant = useApplicationStore((s) => s.applicant);
   const { control, handleSubmit } = useForm<ApplicantForm>({
     resolver: zodResolver(applicantSchema),
-    defaultValues: applicant ?? { name: "", email: "", phone: "" },
+    defaultValues: applicant ?? { name: "", email: "", phone: "", password: "" },
   });
   const submit = handleSubmit((values) => {
     useApplicationStore.getState().setApplicant({ ...values, phone: values.phone.replace(/\s/g, "") });
@@ -41,7 +41,7 @@ export default function ApplyScreen() {
         Torna-te prestador
       </AppText>
       <AppText variant="body" color={colors.muted}>
-        Preenche os teus dados. Um administrador revê a candidatura e envias-te a resposta por email.
+        Cria a tua conta de prestador. Depois envias os documentos e as fotos da viatura, e um administrador aprova a candidatura.
       </AppText>
       <Controller
         control={control}
@@ -72,6 +72,25 @@ export default function ApplyScreen() {
             onChangeText={(t) => field.onChange(t.replace(/\D/g, "").slice(0, 9))}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="password"
+        render={({ field, fieldState }) => (
+          <TextField
+            placeholder="Palavra-passe"
+            accessibilityLabel="Palavra-passe"
+            icon={<Lock size={20} color={colors.muted} />}
+            password
+            autoComplete="new-password"
+            textContentType="newPassword"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            hint="Mínimo 8 caracteres, com pelo menos um número."
           />
         )}
       />

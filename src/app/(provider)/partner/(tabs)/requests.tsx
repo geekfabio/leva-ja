@@ -35,7 +35,8 @@ export default function ProviderRequests() {
   const fresh = (nearby.data ?? []).filter((n) => kindFilter.includes(n.request.kind) && n.distanceKm <= maxKm);
   const current = (mine.data ?? []).filter(ongoing).map((request) => ({ request, distanceKm: Math.max(1, repositories().locations.distanceKm({ ...request.origin, coords: me.coords }, request.origin) - 1) }));
   const list = tab === "new" ? fresh : tab === "ongoing" ? current : [...current, ...fresh];
-  const loading = nearby.isLoading || mine.isLoading;
+  // Pendente = ainda sem dados (inclui o instante antes de a consulta arrancar); evita mostrar "sem pedidos" por engano.
+  const loading = nearby.isPending || mine.isPending;
   const error = nearby.isError || mine.isError;
   const open = (r: ServiceRequest) => go(r.status === "searching" ? `/partner/request/${r.id}` : `/partner/active/${r.id}`);
 

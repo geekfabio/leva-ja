@@ -12,6 +12,8 @@ export interface LocationRepository {
   /** Lista de bairros para mapas e sugestões. */
   areas(): Promise<Place[]>;
   nearbyVehicles(around: Coordinates): Promise<NearbyVehicle[]>;
+  /** Trajecto de condução real entre dois pontos, como sequência de coordenadas (pela API e pela Google). */
+  route(from: Coordinates, to: Coordinates): Promise<Coordinates[]>;
   /** Distância estimada por estrada, em km. */
   distanceKm(from: Place, to: Place): number;
 }

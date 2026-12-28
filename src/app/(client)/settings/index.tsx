@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Accessibility, Bell, Globe, LogOut, MapPin, RotateCcw, ShieldCheck, Wifi, Zap } from "lucide-react-native";
+import { Accessibility, Bell, Globe, LogOut, MapPin, RotateCcw, ShieldCheck } from "lucide-react-native";
 import { Switch } from "react-native-paper";
 import { AppHeader, AppText, Avatar, Card, ConfirmDialog, Divider, ListGroup, ListRow, ScreenContainer } from "@/components/kit";
 import { useAccountStore } from "@/stores/useAccountStore";
@@ -62,19 +62,19 @@ export default function SettingsScreen() {
         <Divider inset={54} />
         <ListRow variant="plain" icon={<Globe {...icon} />} title="Idioma" value={prefs.language === "pt-PT" ? "Português" : "English"} onPress={() => go("/settings/language")} />
       </ListGroup>
-      <AppText variant="label" color={colors.muted} style={{ marginTop: 6 }}>
-        Demonstração
-      </AppText>
-      <ListGroup>
-        <SwitchRow icon={<Zap {...icon} />} title="Avanço automático do serviço" subtitle="Desliga para conduzir o pedido pela área do prestador" value={prefs.autoAdvance} onChange={(v) => setPrefs((p) => ({ ...p, autoAdvance: v }))} />
-        <Divider inset={54} />
-        <SwitchRow icon={<Wifi {...icon} />} title="Simular falhas de rede" subtitle="Mostra os estados de erro das listas" value={prefs.simulateNetworkErrors} onChange={(v) => setPrefs((p) => ({ ...p, simulateNetworkErrors: v }))} />
-        <Divider inset={54} />
-        {dataSource === "mock" ? <ListRow variant="plain" icon={<RotateCcw {...icon} />} title="Repor dados de demonstração" onPress={() => setReset(true)} /> : null}
-      </ListGroup>
+      {dataSource === "mock" ? (
+        <>
+          <AppText variant="label" color={colors.muted} style={{ marginTop: 6 }}>
+            Demonstração
+          </AppText>
+          <ListGroup>
+            <ListRow variant="plain" icon={<RotateCcw {...icon} />} title="Repor dados de demonstração" onPress={() => setReset(true)} />
+          </ListGroup>
+        </>
+      ) : null}
       <ListRow tone="danger" icon={<LogOut size={24} color={colors.danger} />} title="Terminar sessão" chevron={false} onPress={() => setLogout(true)} />
       <AppText variant="tiny" color={colors.subtle} align="center">
-        AngoLeva 0.2.0 · {role === "provider" ? "Área do prestador" : "Área do cliente"} · dados mockados
+        AngoLeva 0.2.0 · {role === "provider" ? "Área do prestador" : "Área do cliente"}
       </AppText>
       <ConfirmDialog
         visible={logout}

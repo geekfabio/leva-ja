@@ -33,6 +33,19 @@ export function PickupIcon({ size = 24, color = colors.ink, strokeWidth = 2 }: I
   );
 }
 
+/** Tuk-tuk de três rodas (vista lateral) no estilo Lucide. */
+export function TukTukIcon({ size = 24, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4.5 11.5V8A1.5 1.5 0 0 1 6 6.5h7A1.5 1.5 0 0 1 14.5 8v3.5" />
+      <Path d="M2.5 11.5h14.5l3 3v1.5H2.5z" />
+      <Path d="M17 11.5 19.5 14" />
+      <Circle cx={6} cy={17} r={2} />
+      <Circle cx={17} cy={17} r={2} />
+    </Svg>
+  );
+}
+
 export function ServiceIcon({
   kind,
   variant,

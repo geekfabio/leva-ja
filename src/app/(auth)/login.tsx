@@ -87,9 +87,6 @@ export default function LoginScreen() {
         </View>
       </View>
       <PrimaryButton label="Entrar" loading={formState.isSubmitting} onPress={submit} trailingIcon={<ArrowRight size={20} color={colors.white} />} />
-      <AppText variant="caption" color={colors.muted} align="center">
-        Demonstração: usa qualquer email válido e uma palavra-passe com 6 ou mais caracteres.
-      </AppText>
       <Divider />
       <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
         <AppText variant="body">Ainda não tens conta?</AppText>

@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { Pressable, View } from "react-native";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { router, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, BadgeCheck, ChevronRight, Coins, Handshake, MapPin, Package, Users } from "lucide-react-native";
-import { AppHeader, AppText, CountdownRing, DangerButton, EmptyState, IconButton, IconCircle, InfoNote, NegotiationWidget, PhotoTile, PrimaryButton, ScreenContainer, SecondaryButton, ServiceIcon, VehicleImage, AnimatedAmount } from "@/components/kit";
+import { AppHeader, AppText, CountdownRing, DangerButton, EmptyState, IconButton, IconCircle, InfoNote, NegotiationComposer, NegotiationWidget, PhotoTile, PrimaryButton, ScreenContainer, SecondaryButton, ServiceIcon, SheetModal, VehicleImage, AnimatedAmount } from "@/components/kit";
 import { MapSheetLayout } from "@/components/service/MapSheetLayout";
 import { serviceTitle } from "@/features/booking/catalog";
 import { describeLoad } from "@/features/booking/factory";
@@ -41,6 +42,7 @@ export default function NewRequestScreen() {
   }, [id]);
   const { negotiations, reload: reloadNegotiations } = useRequestNegotiations(request?.id, { active: request?.status === "searching" });
   const actions = useNegotiationActions(request?.id ?? "", reloadNegotiations);
+  const composer = useRef<BottomSheetModal>(null);
   if (!request || request.status !== "searching")
     return (
       <ScreenContainer header={<AppHeader />}>
@@ -61,10 +63,14 @@ export default function NewRequestScreen() {
     toast.info("Pedido recusado");
     router.back();
   };
-  const negotiate = async () => {
-    if (!(await actions.open("down"))) toast.error({ title: "Não foi possível abrir a negociação" });
+  const estimate = request.price.total - request.price.platformFee;
+  const sendProposal = async (amount: number) => {
+    if (await actions.open(amount)) {
+      composer.current?.dismiss();
+      toast.success({ title: "Proposta enviada", message: "Aguarda a resposta do cliente." });
+    } else toast.error({ title: "Não foi possível enviar a proposta", message: "Tenta novamente." });
   };
-  const adjust = (negotiationId: string, direction: "up" | "down") => actions.adjust(negotiationId, direction);
+  const adjust = (negotiationId: string, direction: "up" | "down", step: number) => actions.adjust(negotiationId, direction, step);
   const acceptNegotiation = async (negotiationId: string) => {
     if (await actions.accept(negotiationId)) {
       toast.success({ title: "Negociação aceite", message: `Dirige-te a ${request.origin.area}.` });
@@ -94,18 +100,20 @@ export default function NewRequestScreen() {
               negotiation={mine}
               side="provider"
               platformFee={request.price.platformFee}
+              estimate={estimate}
               pending={actions.pendingKey?.endsWith(mine.id) ?? false}
-              onAdjust={(direction) => adjust(mine.id, direction)}
+              onAdjust={(direction, step) => adjust(mine.id, direction, step)}
               onAccept={() => acceptNegotiation(mine.id)}
               onDecline={() => declineNegotiation(mine.id)}
             />
           ) : (
             <>
-              <View style={{ flexDirection: "row", gap: 10 }}>
+              {/* Altura explícita: sem ela a linha colapsava e os botões sobrepunham o botão "Propor preço". */}
+              <View style={{ flexDirection: "row", gap: 10, height: 56 }}>
                 <DangerButton tone="outline" style={{ flex: 1 }} label="Recusar" onPress={decline} />
                 <PrimaryButton style={{ flex: 1.3 }} label="Aceitar pedido" disabled={!online} onPress={accept} />
               </View>
-              <SecondaryButton label="Negociar preço" icon={<Handshake size={20} color={colors.primary} />} disabled={!online || actions.pendingKey === "open"} onPress={negotiate} />
+              <SecondaryButton label="Propor preço" icon={<Handshake size={20} color={colors.primary} />} disabled={!online || actions.pendingKey === "open"} onPress={() => composer.current?.present()} />
             </>
           )}
         </View>
@@ -185,6 +193,9 @@ export default function NewRequestScreen() {
 <AnimatedAmount value={request.providerEarning} weight="extrabold" style={{ fontSize: 32, lineHeight: 38 }} />
         </View>
       </View>
+      <SheetModal ref={composer} title="Propor preço">
+        <NegotiationComposer estimate={estimate} platformFee={request.price.platformFee} pending={actions.pendingKey === "open"} onSend={sendProposal} />
+      </SheetModal>
     </MapSheetLayout>
   );
 }

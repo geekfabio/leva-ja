@@ -4,7 +4,10 @@ import { colors, radius } from "@/theme/colors";
 import { fontFamily } from "@/theme/fonts";
 import { AppText } from "./AppText";
 
-/** Seis caixas de código; um único TextInput escondido recebe o texto (melhor para colar e leitores de ecrã). */
+/**
+ * Seis caixas de código. Um único TextInput transparente cobre as caixas: qualquer
+ * toque nelas foca o campo real (o teclado abre) e o texto colado/lido chega directo.
+ */
 export function OtpInput({ value, onChange, length = 6, error }: { value: string; onChange: (v: string) => void; length?: number; error?: string }) {
   const input = useRef<TextInput>(null);
   return (
@@ -36,20 +39,31 @@ export function OtpInput({ value, onChange, length = 6, error }: { value: string
             </View>
           );
         })}
+        <TextInput
+          ref={input}
+          value={value}
+          onChangeText={(text) => onChange(text.replace(/\D/g, "").slice(0, length))}
+          keyboardType="number-pad"
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+          maxLength={length}
+          autoFocus
+          caretHidden
+          selectionColor="transparent"
+          accessibilityLabel={`Código de ${length} dígitos`}
+          accessibilityHint={error}
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            color: "transparent",
+            backgroundColor: "transparent",
+            fontFamily: fontFamily.regular,
+          }}
+        />
       </Pressable>
-      <TextInput
-        ref={input}
-        value={value}
-        onChangeText={(text) => onChange(text.replace(/\D/g, "").slice(0, length))}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-        maxLength={length}
-        autoFocus
-        accessibilityLabel={`Código de ${length} dígitos`}
-        accessibilityHint={error}
-        style={{ position: "absolute", opacity: 0.02, width: "100%", height: 56, fontFamily: fontFamily.regular }}
-      />
       {error ? (
         <AppText variant="caption" color={colors.danger} align="center" accessibilityRole="alert">
           {error}

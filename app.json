@@ -46,6 +46,11 @@
     },
     "android": {
       "package": "ao.angoleva.app",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyAH-7TdhsAKroieqAt-AAM3n_5Xi7M6G_c"
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/icons/adaptive-icon.png",
         "backgroundColor": "#34D186"

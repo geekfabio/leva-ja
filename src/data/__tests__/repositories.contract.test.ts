@@ -68,13 +68,14 @@ function contract(name: string, make: () => Promise<Repositories>) {
     });
 
     it("candidaturas: dados válidos ficam pendentes; sem serviços ou zonas é recusado", async () => {
-      await expect(repos.applications.submit({ name: "Ana Neto", email: "ana@angoleva.ao", phone: "923456789", serviceTypes: [], zoneIds: ["zone-luanda"], vehicle: null })).rejects.toMatchObject({
+      await expect(repos.applications.submit({ name: "Ana Neto", email: "ana@angoleva.ao", phone: "923456789", password: "segredo123", serviceTypes: [], zoneIds: ["zone-luanda"], vehicle: null })).rejects.toMatchObject({
         code: "validation",
       });
       const application = await repos.applications.submit({
         name: "Ana Neto",
         email: "ana@angoleva.ao",
         phone: "923456789",
+        password: "segredo123",
         serviceTypes: ["tow"],
         zoneIds: ["zone-luanda"],
         vehicle: { brand: "Toyota", model: "Hilux", plate: "LD-12-34-AB", color: "Branco", class: "pickup", categoryLabel: "Pickup aberta" },

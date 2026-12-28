@@ -11,7 +11,8 @@ import { serviceTitle } from "@/features/booking/catalog";
 import { describeLoad } from "@/features/booking/factory";
 import { clientAutoAdvance } from "@/features/service/stateMachine";
 import { useActiveClientRequest, useClientSimulation, useStageProgress, useStatusRoute } from "@/features/service/useClientSimulation";
-import { mockRoute, pointAlong } from "@/utils/geo";
+import { useRoadRoute } from "@/components/map/useRoadRoute";
+import { pointAlong } from "@/utils/geo";
 import { go } from "@/features/navigation";
 import { toast } from "@/lib/toast";
 import { colors } from "@/theme/colors";
@@ -25,9 +26,11 @@ export default function InTransitScreen() {
   const contact = useRef<BottomSheetModal>(null);
   const details = useRef<BottomSheetModal>(null);
   const provider = request?.provider;
+  const roadRoute = useRoadRoute(request ? { from: request.origin.coords, to: request.destination.coords } : undefined);
   if (!request || !provider) return <NoActiveRequest />;
   const moving = request.status === "in_transit";
-  const position = pointAlong(mockRoute(request.origin.coords, request.destination.coords), moving ? progress : 0);
+  const path = roadRoute.length > 1 ? roadRoute : [request.origin.coords, request.destination.coords];
+  const position = pointAlong(path, moving ? progress : 0);
   const eta = Math.max(1, Math.round(request.durationMin * (1 - (moving ? progress : 0))));
   const what = request.kind === "tow" ? "A tua viatura segue" : "A tua carga segue";
 

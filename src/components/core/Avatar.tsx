@@ -33,6 +33,9 @@ export function Avatar({
             height: size,
             borderRadius: size / 2,
             backgroundColor: colors.deep,
+            // Anel branco: o círculo continua visível sobre cabeçalhos verde-escuros.
+            borderWidth: 2,
+            borderColor: colors.white,
             alignItems: "center",
             justifyContent: "center",
           }}

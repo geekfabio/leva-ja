@@ -15,6 +15,8 @@ export type ApplicationInput = {
   name: string;
   email: string;
   phone: string;
+  /** Palavra-passe da conta de prestador, criada já com a candidatura. */
+  password: string;
   serviceTypes: ServiceKind[];
   zoneIds: string[];
   vehicle?: ApplicationVehicleInput | null;
@@ -22,6 +24,6 @@ export type ApplicationInput = {
 
 /** Candidatura a prestador, antes de haver conta (POST /applications, público). */
 export interface ApplicationsRepository {
-  /** Cria a candidatura. Um administrador revê-a no painel; a resposta chega por email. */
+  /** Cria a candidatura e a conta de prestador (fica por aprovar). Um administrador revê-a no painel. */
   submit(input: ApplicationInput): Promise<{ status: string }>;
 }

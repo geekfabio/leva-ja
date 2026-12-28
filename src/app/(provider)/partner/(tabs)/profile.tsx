@@ -130,7 +130,7 @@ export default function ProviderProfile() {
         <ListRow
           icon={<ArrowLeftRight {...icon} />}
           title="Mudar para cliente"
-          subtitle="Abre a área de pedidos (demonstração)"
+          subtitle="Abre a área de pedidos"
           onPress={() => {
             useSessionStore.getState().setRole("client");
             enterApp("client");

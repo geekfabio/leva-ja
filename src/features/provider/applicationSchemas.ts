@@ -8,6 +8,10 @@ export const applicantSchema = z.object({
     .string()
     .transform((value) => value.replace(/\s/g, ""))
     .pipe(z.string().regex(AO_PHONE, "Número inválido. Ex.: 923 456 789")),
+  password: z
+    .string()
+    .min(8, "A palavra-passe tem de ter pelo menos 8 caracteres.")
+    .regex(/\d/, "A palavra-passe tem de incluir pelo menos um número."),
 });
 
 export const serviceKindValues = ["tow", "cargo", "small_move", "house_move"] as const;

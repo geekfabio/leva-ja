@@ -30,7 +30,15 @@ export type ApiErrorDto = z.infer<typeof ApiErrorDto>;
 export const LocationDto = z.object({ lat: z.number(), lng: z.number() });
 export type LocationDto = z.infer<typeof LocationDto>;
 
-export const PlaceDto = z.object({ id: z.string(), label: z.string(), district: z.string(), city: z.string(), lat: z.number(), lng: z.number() });
+// Tolerante: lugares comerciais (lojas, restaurantes) podem vir sem bairro ou cidade, e coordenadas como texto.
+export const PlaceDto = z.object({
+  id: z.coerce.string(),
+  label: z.string(),
+  district: z.string().nullish(),
+  city: z.string().nullish(),
+  lat: z.coerce.number(),
+  lng: z.coerce.number(),
+});
 export type PlaceDto = z.infer<typeof PlaceDto>;
 
 export const PhotoDto = z.object({ id: z.string(), url: z.string(), caption: z.string() });
@@ -67,6 +75,8 @@ export const ProviderDto = z.object({
   reviews_count: z.number().int(),
   verified: z.boolean(),
   avatar_url: z.string().nullable(),
+  /** Por aprovar até um administrador validar os documentos (a conta é criada na candidatura). */
+  account_status: z.enum(["pending_approval", "active", "suspended"]).optional(),
   vehicle: VehicleDto,
   location: LocationDto,
 });
@@ -99,6 +109,7 @@ export const MovingDetailsDto = z.object({
   delivery_floor: z.number().int(),
   elevator: z.boolean(),
   disassembly: z.boolean(),
+  vehicle_class: z.enum(["tow_truck", "tuk_tuk", "pickup", "van", "truck"]).optional(),
   when: z.enum(["now", "scheduled"]),
   date: z.string().nullable(),
   time: z.string().nullable(),
@@ -113,6 +124,14 @@ export const PricingDto = z.object({
   discount_kz: z.number().optional(),
   discount_label: z.string().optional(),
 });
+
+/** `POST /pricing/options`: uma linha por categoria, com o mesmo cálculo que `POST /requests`. */
+export const CategoryOptionsDto = z.object({
+  distance_km: z.number(),
+  duration_min: z.number(),
+  options: z.array(z.object({ vehicle_class: z.string(), title: z.string(), pricing: PricingDto })),
+});
+export type CategoryOptionsDto = z.infer<typeof CategoryOptionsDto>;
 
 export const ProofDto = z.object({ photos: z.array(PhotoDto), signed_by: z.string(), good_condition: z.boolean(), notes: z.string().nullable(), delivered_at: z.string() });
 
@@ -323,11 +342,17 @@ export const ApplicationBodyDto = z.object({
   full_name: z.string().min(3),
   email: z.string().email(),
   phone: z.string(),
+  password: z.string().min(8),
   service_types: z.array(serviceType).min(1),
   zone_ids: z.array(z.string()).min(1),
   vehicle: ApplicationVehicleBodyDto.nullable(),
 });
 
-export const ApplicationDto = z.object({ id: z.string(), code: z.string(), status: z.string() });
+// O servidor real devolve a candidatura completa sem `code`: só `id` e `status` são necessários na app.
+export const ApplicationDto = z.object({ id: z.string(), code: z.string().nullish(), status: z.string() });
 export type ApplicationDto = z.infer<typeof ApplicationDto>;
-export const NegotiationDirectionBodyDto = z.object({ direction: z.enum(["up", "down"]) });
+export const NegotiationOpenBodyDto = z.object({ amount_kz: z.number().positive() });
+export const NegotiationAdjustBodyDto = z.object({
+  direction: z.enum(["up", "down"]),
+  step_kz: z.number().int().min(50).max(1000).refine((v) => v % 50 === 0, "Passo inválido.").optional(),
+});

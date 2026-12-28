@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { suggestSavePlace, SAVE_PRESETS } from "@/features/addresses/saveSuggestion";
+import { useAccountStore } from "@/stores/useAccountStore";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -7,6 +9,8 @@ import {
   AppHeader,
   AppText,
   Card,
+  ChoiceChip,
+  ConfirmDialog,
   DeliveryProofSummary,
   Divider,
   ListRow,
@@ -57,6 +61,10 @@ export default function ReceiptScreen() {
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const full = useRef<BottomSheetModal>(null);
+  const history = useServiceStore((s) => s.requests);
+  const addresses = useAccountStore((s) => s.addresses);
+  const suggested = suggestSavePlace(request, history, addresses);
+  const [dismissedPlace, setDismissedPlace] = useState<string>();
   if (!request) return <NoActiveRequest />;
   const provider = request?.provider;
   const pickupAt = request.timeline.find((e) => e.status === "pickup_confirmed" || e.status === "en_route")?.at ?? request.createdAt;
@@ -191,6 +199,32 @@ export default function ReceiptScreen() {
           Documento sem valor fiscal — dados de demonstração.
         </AppText>
       </SheetModal>
+      <ConfirmDialog
+        visible={!!suggested && dismissedPlace !== suggested.id}
+        title="Guardar este local?"
+        message={`Já pediste serviços com ${suggested?.label ?? "este local"} várias vezes. Guarda-o para pedir mais depressa.`}
+        confirmLabel="Agora não"
+        cancelLabel="Fechar"
+        onCancel={() => setDismissedPlace(suggested?.id)}
+        onConfirm={() => setDismissedPlace(suggested?.id)}
+      >
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+          {SAVE_PRESETS.filter((p) => !addresses.some((a) => a.label === p.label)).map((option) => (
+            <ChoiceChip
+              key={option.label}
+              label={option.label}
+              selected={false}
+              onPress={async () => {
+                if (!suggested) return;
+                const ok = await useAccountStore.getState().addAddress({ label: option.label, place: suggested, icon: option.icon });
+                setDismissedPlace(suggested.id);
+                if (ok) toast.success(`Guardado como ${option.label}`);
+                else toast.error("Não foi possível guardar o endereço");
+              }}
+            />
+          ))}
+        </View>
+      </ConfirmDialog>
     </ScreenContainer>
   );
 }

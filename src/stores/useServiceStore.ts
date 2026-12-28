@@ -151,14 +151,14 @@ export const useServiceStore = create<ServiceState>((set, get) => {
 /** Pedido da cache; se não estiver lá (ex.: ligação directa), é pedido à API. */
 export function useRequest(id?: string | null) {
   const request = useServiceStore((s) => (id ? s.requests.find((r) => r.id === id) : undefined));
-  const loaded = useServiceStore((s) => s.loaded);
   useEffect(() => {
-    if (!id || request || !loaded) return;
+    // Busca o pedido pelo id mesmo que a lista completa ainda não tenha carregado (ex.: arranque com a API lenta).
+    if (!id || request) return;
     repositories()
       .requests.get(id)
       .then((found) => useServiceStore.getState().upsert(found))
       .catch(() => undefined);
-  }, [id, request, loaded]);
+  }, [id, request]);
   return request;
 }
 

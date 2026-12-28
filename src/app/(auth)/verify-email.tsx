@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { Image } from "expo-image";
 import { AppHeader, AppText, PrimaryButton, ScreenContainer, TextButton } from "@/components/kit";
 import { OtpInput } from "@/components/core/OtpInput";
@@ -19,12 +19,22 @@ export default function VerifyEmailScreen() {
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [left, setLeft] = useState(RESEND_SECONDS);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
     if (left <= 0) return;
     const t = setTimeout(() => setLeft((v) => v - 1), 1000);
     return () => clearTimeout(t);
   }, [left]);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const confirm = async () => {
     if (code.length !== 6) return setError("Introduz os 6 dígitos.");
@@ -43,8 +53,8 @@ export default function VerifyEmailScreen() {
   };
 
   return (
-    <ScreenContainer header={<AppHeader />} gap={20}>
-      <Image source={illustrations.emailEnvelope} style={{ width: "100%", height: 220 }} contentFit="contain" accessibilityLabel="" />
+    <ScreenContainer header={<AppHeader />} gap={20} footer={<PrimaryButton label="Confirmar" loading={loading} onPress={confirm} />}>
+      {!keyboardOpen ? <Image source={illustrations.emailEnvelope} style={{ width: "100%", height: 220 }} contentFit="contain" accessibilityLabel="" /> : null}
       <View style={{ alignItems: "center", gap: 8 }}>
         <AppText variant="h1" align="center" accessibilityRole="header">
           Confirma o teu email
@@ -67,7 +77,6 @@ export default function VerifyEmailScreen() {
         }}
         error={error}
       />
-      <PrimaryButton label="Confirmar" loading={loading} onPress={confirm} />
       {left > 0 ? (
         <AppText variant="body" align="center" color={colors.text} accessibilityLiveRegion="polite">
           Reenviar código em{" "}

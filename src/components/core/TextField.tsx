@@ -1,5 +1,5 @@
-import { ReactNode, forwardRef, useState } from "react";
-import { Pressable, TextInput, View, type TextInputProps } from "react-native";
+import { ElementType, ReactNode, forwardRef, useState } from "react";
+import { Pressable, TextInput, View, type NativeSyntheticEvent, type TextInputFocusEventData, type TextInputProps } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import { colors, radius } from "@/theme/colors";
 import { fontFamily } from "@/theme/fonts";
@@ -17,14 +17,17 @@ export type TextFieldProps = TextInputProps & {
   /** Mostra o contador "0/300" quando há maxLength. */
   counter?: boolean;
   large?: boolean;
+  /** Componente de input alternativo (ex.: BottomSheetTextInput dentro de folhas @gorhom). */
+  inputComponent?: ElementType;
 };
 
 export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
-  { label, icon, prefix, suffix, error, hint, password, counter, large, multiline, style, value, maxLength, ...props },
+  { label, icon, prefix, suffix, error, hint, password, counter, large, multiline, style, value, maxLength, inputComponent, ...props },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
+  const Input = inputComponent ?? TextInput;
   const borderColor = error ? colors.danger : focused ? colors.accent : colors.border;
   return (
     <View style={{ gap: 8 }}>
@@ -45,7 +48,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
       >
         {icon}
         {prefix}
-        <TextInput
+        <Input
           ref={ref}
           accessibilityLabel={label ?? props.placeholder}
           accessibilityHint={error ?? hint}
@@ -55,11 +58,11 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           value={value}
           maxLength={maxLength}
           textAlignVertical={multiline ? "top" : "center"}
-          onFocus={(e) => {
+          onFocus={(e: NativeSyntheticEvent<TextInputFocusEventData>) => {
             setFocused(true);
             props.onFocus?.(e);
           }}
-          onBlur={(e) => {
+          onBlur={(e: NativeSyntheticEvent<TextInputFocusEventData>) => {
             setFocused(false);
             props.onBlur?.(e);
           }}

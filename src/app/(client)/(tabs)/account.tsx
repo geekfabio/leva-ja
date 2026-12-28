@@ -1,7 +1,6 @@
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ArrowLeftRight,
   CircleHelp,
   Gift,
   History,
@@ -20,10 +19,10 @@ import {
   Appear,
 } from "@/components/kit";
 import { useSessionStore } from "@/stores/useSessionStore";
-import { enterApp, go } from "@/features/navigation";
+import { go } from "@/features/navigation";
 import { colors } from "@/theme/colors";
 
-/** 31 · Perfil do cliente: histórico, endereços, pagamentos, definições e ajuda. */
+/** 31 · Perfil do cliente: histórico, endereços, ajuda e definições avançadas. */
 export default function AccountScreen() {
   const user = useSessionStore((s) => s.user);
   const icon = { size: 24, color: colors.primary };
@@ -115,29 +114,14 @@ export default function AccountScreen() {
           </Appear>
           <Appear index={3} delay={120}>
             <ListRow
-              icon={<Settings {...icon} />}
-              title="Definições"
-              onPress={() => go("/settings")}
-            />
-          </Appear>
-          <Appear index={4} delay={120}>
-            <ListRow
               icon={<CircleHelp {...icon} />}
               title="Ajuda e suporte"
               onPress={() => go("/help")}
             />
           </Appear>
-          <Appear index={5} delay={120}>
-            <ListRow
-              icon={<ArrowLeftRight {...icon} />}
-              title="Mudar para prestador"
-              subtitle="Abre a área profissional (demonstração)"
-              onPress={() => {
-                useSessionStore.getState().setRole("provider");
-                enterApp("provider");
-              }}
-            />
-          </Appear>
+          <View style={{ marginTop: 14 }}>
+            <SecondaryButton tone="outline" label="Definições avançadas" icon={<Settings size={22} color={colors.primary} />} onPress={() => go("/settings")} />
+          </View>
         </View>
       </ScreenContainer>
     </View>
